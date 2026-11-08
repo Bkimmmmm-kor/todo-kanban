@@ -2429,6 +2429,7 @@ async function checkAccess() {
     if (isMaster()) {
       refreshApprovals();
       remindBackup();
+      runAutoWeekly();
     }
   } catch (err) {
     console.error('[access]', err);
@@ -3145,6 +3146,37 @@ $('#reportForm').addEventListener('submit', async (e) => {
     btn.textContent = '다운로드';
   }
 });
+
+// ---------- 자동 주간 저장: 미니PC 작업 스케줄러가 일요일 23:59에 #auto-weekly 로 염 (auto/weekly_download.ps1) ----------
+// 결과는 창 제목으로 알림: AUTO-DONE / AUTO-FAIL: 이유
+let autoWeekly = location.hash === '#auto-weekly';
+if (autoWeekly) {
+  history.replaceState(null, '', location.pathname + location.search);
+  setTimeout(() => {
+    if (!autoWeekly) return;
+    autoWeekly = false;
+    document.title = 'AUTO-FAIL: 로그인 필요';
+  }, 60000);
+}
+
+async function runAutoWeekly() {
+  if (!autoWeekly) return;
+  autoWeekly = false;
+  // 오늘(또는 그 전) 일요일로 끝나는 주: 일요일 밤엔 이번 주, 늦게 돌면 지난주
+  const sun = new Date();
+  sun.setDate(sun.getDate() - sun.getDay());
+  const monday = ymd(mondayOf(sun));
+  const fails = [];
+  for (const [label, build] of [['PPT', buildWeeklyPpt], ['엑셀', buildWeeklyReport]]) {
+    try {
+      await build(monday);
+    } catch (err) {
+      console.error('[auto-weekly]', err);
+      fails.push(`${label} ${err.message}`);
+    }
+  }
+  document.title = fails.length ? `AUTO-FAIL: ${fails.join(' / ')}` : 'AUTO-DONE';
+}
 
 // ================= 전체 데이터 백업 (마스터) =================
 const BACKUP_KEY = 'last-backup-at';
