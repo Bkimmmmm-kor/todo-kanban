@@ -8,19 +8,64 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=35">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="style.css?v=36">
 </head>
 <body data-view="todo">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></symbol>
+    <symbol id="i-megaphone" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="i-kanban" viewBox="0 0 24 24"><path d="M6 5v11M12 5v6M18 5v14"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M14.1 6.3 9.9 4.2a2 2 0 0 0-1.8 0L3.6 6.4A1 1 0 0 0 3 7.3v12.1a1 1 0 0 0 1.4.9l3.7-1.9a2 2 0 0 1 1.8 0l4.2 2.1a2 2 0 0 0 1.8 0l4.5-2.2a1 1 0 0 0 .6-.9V5.3a1 1 0 0 0-1.4-.9l-3.7 1.9a2 2 0 0 1-1.8 0zM15 6v15M9 3v15"/></symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+    <symbol id="i-calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></symbol>
+    <symbol id="i-message" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 8H7M17 12H7"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-factory" viewBox="0 0 24 24"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1M12 18h1M7 18h1"/></symbol>
+    <symbol id="i-clinic" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-8M16 12h-8M12 16h-4"/></symbol>
+    <symbol id="i-percent" viewBox="0 0 24 24"><path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M10 2v7.31L4.5 19A2 2 0 0 0 6.24 22h11.52A2 2 0 0 0 19.5 19L14 9.31V2"/><path d="M8.5 2h7M7 16h10"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></symbol>
+    <symbol id="i-slides" viewBox="0 0 24 24"><path d="M2 3h20M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3M7 21l5-5 5 5"/></symbol>
+    <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 9v12"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
+    <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+    <symbol id="i-user-check" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7M7 3v4a1 1 0 0 0 1 1h7"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/></symbol>
+  </svg>
   <header class="top">
-    <button id="menuBtn" class="icon-btn" aria-label="메뉴">☰</button>
+    <button id="menuBtn" class="icon-btn" aria-label="메뉴"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button>
     <h1 id="pageTitle">할일</h1>
     <span id="syncStatus" class="sync"></span>
-    <button id="settingsBtn" class="icon-btn" aria-label="설정">⚙️</button>
+    <button id="settingsBtn" class="icon-btn" aria-label="설정"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg></button>
   </header>
 
   <!-- 공지 (모든 메뉴 위에 표시, 마스터만 작성) -->
   <div class="board-note notice" data-kind="notice" hidden>
-    <span class="note-icon">📢</span>
+    <span class="note-icon"><svg class="i" aria-hidden="true"><use href="#i-megaphone"/></svg></span>
     <p class="note-body"></p>
     <span class="note-new" hidden>NEW</span>
   </div>
@@ -56,8 +101,8 @@
   <!-- ========== 할일 ========== -->
   <section class="view" data-view="todo">
     <div class="segmented todo-mode" id="todoMode">
-      <button type="button" data-mode="kanban">▦ 칸반</button>
-      <button type="button" data-mode="cal">📅 달력</button>
+      <button type="button" data-mode="kanban"><svg class="i" aria-hidden="true"><use href="#i-kanban"/></svg>칸반</button>
+      <button type="button" data-mode="cal"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>달력</button>
     </div>
     <nav class="tabs" role="tablist">
       <button class="tab" data-col="todo" role="tab">할 일 <span class="count" data-count="todo">0</span></button>
@@ -99,7 +144,7 @@
       <div class="composer-extra">
         <input id="clinicInput" type="text" placeholder="치과명 (선택)" list="clinicList" enterkeyhint="next">
         <div class="due-wrap">
-          <button type="button" id="dueBtn" class="due-btn">📅 날짜</button>
+          <button type="button" id="dueBtn" class="due-btn"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>날짜</button>
           <!-- 달력은 이 칸이 띄움 (화면에는 안 보임) -->
           <input id="dueInput" type="date" tabindex="-1" aria-hidden="true">
         </div>
@@ -115,9 +160,9 @@
   <!-- ========== 영업일지 ========== -->
   <section class="view" data-view="journal" hidden>
     <div class="segmented todo-mode" id="journalMode">
-      <button type="button" data-mode="list">📝 영업일지</button>
-      <button type="button" data-mode="revisit">🔁 재방리스트</button>
-      <button type="button" data-mode="map">🗺️ 영업지도</button>
+      <button type="button" data-mode="list"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg>영업일지</button>
+      <button type="button" data-mode="revisit"><svg class="i" aria-hidden="true"><use href="#i-repeat"/></svg>재방리스트</button>
+      <button type="button" data-mode="map"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg>영업지도</button>
     </div>
     <main class="scroll" data-jmode="list">
       <ul id="journalList" class="journal-list"></ul>
@@ -130,7 +175,7 @@
     </main>
     <main class="scroll" data-jmode="map" hidden>
       <div class="coming-soon">
-        <span class="cs-icon">🚧</span>
+        <span class="cs-icon"><svg class="i" aria-hidden="true"><use href="#i-wrench"/></svg></span>
         <p class="cs-title">공사 중이에요</p>
         <p class="cs-desc">영업지도는 다듬어서 다시 열 예정이에요.</p>
       </div>
@@ -211,7 +256,7 @@
       </div>
       <p class="sales-summary" id="salesSummary"></p>
       <table class="sales-table" id="salesTable"></table>
-      <button id="targetBtn" class="secondary-btn" type="button">🎯 목표 수정</button>
+      <button id="targetBtn" class="secondary-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>목표 수정</button>
       <p class="hint" id="salesSynced"></p>
     </main>
   </section>
@@ -219,15 +264,15 @@
   <!-- ========== 세일즈가이드 ========== -->
   <section class="view" data-view="calc" hidden>
     <nav class="tabs guide-tabs" id="guideTabs">
-      <button class="tab" data-guide="calc">🧮 패키지 계산기</button>
-      <button class="tab" data-guide="date">📅 날짜계산기</button>
-      <button class="tab" data-guide="ment">💬 자주쓰는멘트</button>
+      <button class="tab" data-guide="calc"><svg class="i" aria-hidden="true"><use href="#i-calc"/></svg>패키지 계산기</button>
+      <button class="tab" data-guide="date"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>날짜계산기</button>
+      <button class="tab" data-guide="ment"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg>자주쓰는멘트</button>
     </nav>
 
     <!-- 계산기 -->
     <main class="scroll calc" data-guide-pane="calc">
       <div class="board-note promo" data-kind="promo" hidden>
-        <span class="note-icon">🎁</span>
+        <span class="note-icon"><svg class="i" aria-hidden="true"><use href="#i-gift"/></svg></span>
         <div class="note-text">
           <p class="note-body"></p>
           <div class="promo-chips"></div>
@@ -257,7 +302,7 @@
       <div id="calcOut" class="calc-out"></div>
 
       <div class="calc-actions">
-        <button id="calcCopyBtn" type="button" class="text-btn" hidden>📋 견적 복사</button>
+        <button id="calcCopyBtn" type="button" class="text-btn" hidden><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>견적 복사</button>
         <button id="calcResetBtn" type="button" class="text-btn muted">입력 지우기</button>
       </div>
       <p class="calc-source">「리얼라이너 제품·수가 소개서 2026」 기준 · VAT 포함</p>
@@ -267,8 +312,8 @@
     <main class="scroll calc" data-guide-pane="date" hidden>
       <p class="field-label">어떤 접수인가요?</p>
       <div class="segmented" id="dateKindSeg">
-        <button type="button" data-value="diag">🔍 진단</button>
-        <button type="button" data-value="make">🏭 제작</button>
+        <button type="button" data-value="diag"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>진단</button>
+        <button type="button" data-value="make"><svg class="i" aria-hidden="true"><use href="#i-factory"/></svg>제작</button>
       </div>
 
       <label class="calc-field">접수일
@@ -284,7 +329,7 @@
       <div id="dateOut" class="calc-out"></div>
 
       <div class="calc-actions">
-        <button id="dateCopyBtn" type="button" class="text-btn">📋 안내 문구 복사</button>
+        <button id="dateCopyBtn" type="button" class="text-btn"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>안내 문구 복사</button>
       </div>
       <p class="calc-source">영업일 기준 · 토·일·공휴일 제외 (치과 도착은 토요일 배송 포함)</p>
     </main>
@@ -292,7 +337,7 @@
     <!-- 자주쓰는멘트 -->
     <main class="scroll calc" data-guide-pane="ment" hidden>
       <div class="coming-soon">
-        <span class="cs-icon">🚧</span>
+        <span class="cs-icon"><svg class="i" aria-hidden="true"><use href="#i-wrench"/></svg></span>
         <p class="cs-title">공사 중이에요</p>
         <p class="cs-desc">자주 쓰는 안내 멘트는 개발 예정이에요.</p>
       </div>
@@ -302,14 +347,15 @@
   <!-- ========== 치과 (영업채널: 담당 치과만) ========== -->
   <section class="view" data-view="clinic" hidden>
     <nav class="tabs guide-tabs" id="clinicTabs">
-      <button class="tab" data-clinic="board">🦷 현황판</button>
-      <button class="tab" data-clinic="ar">💰 미납</button>
-      <button class="tab" data-clinic="invoice">🧾 명세서</button>
+      <button class="tab" data-clinic="board"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg>현황판</button>
+      <button class="tab" data-clinic="ar"><svg class="i" aria-hidden="true"><use href="#i-wallet"/></svg>미납</button>
+      <button class="tab" data-clinic="dx"><svg class="i" aria-hidden="true"><use href="#i-percent"/></svg>승인율</button>
+      <button class="tab" data-clinic="invoice"><svg class="i" aria-hidden="true"><use href="#i-receipt"/></svg>명세서</button>
     </nav>
     <!-- 현황판·미납은 회사 DB를 보는 사내 서버에서만 열림 (새 탭) -->
     <main class="scroll" data-clinic-pane="board">
       <div class="coming-soon">
-        <span class="cs-icon">🦷</span>
+        <span class="cs-icon"><svg class="i" aria-hidden="true"><use href="#i-clinic"/></svg></span>
         <p class="cs-title">치과 환자 현황판</p>
         <p class="cs-desc">담당 치과 환자의 진단·제작 진행 상황과 납기를 봐요.<br>환자 정보라 <b>사내 와이파이에서만</b> 열려요.</p>
         <button class="primary-btn office-btn" data-office="board" type="button">사내 와이파이에서 열기</button>
@@ -318,16 +364,25 @@
     </main>
     <main class="scroll" data-clinic-pane="ar" hidden>
       <div class="coming-soon">
-        <span class="cs-icon">💰</span>
+        <span class="cs-icon"><svg class="i" aria-hidden="true"><use href="#i-wallet"/></svg></span>
         <p class="cs-title">미납·미수</p>
         <p class="cs-desc">담당 치과의 당월 사용액, 미납·이월미납액, 납입 이력을 봐요.<br>금액 정보라 <b>사내 와이파이에서만</b> 열려요.</p>
         <button class="primary-btn office-btn" data-office="ar" type="button">사내 와이파이에서 열기</button>
         <p class="office-note"></p>
       </div>
     </main>
+    <main class="scroll" data-clinic-pane="dx" hidden>
+      <div class="coming-soon">
+        <span class="cs-icon"><svg class="i" aria-hidden="true"><use href="#i-percent"/></svg></span>
+        <p class="cs-title">진단 승인율</p>
+        <p class="cs-desc">진단완료 알림톡 이후 제작진행 비율과, 2영업일 넘게 답이 없는 건을 정리해요.<br>환자 정보라 <b>사내 와이파이에서만</b> 열려요.</p>
+        <button class="primary-btn office-btn" data-office="dx" type="button">사내 와이파이에서 열기</button>
+        <p class="office-note"></p>
+      </div>
+    </main>
     <main class="scroll" data-clinic-pane="invoice" hidden>
       <div class="coming-soon">
-        <span class="cs-icon">🚧</span>
+        <span class="cs-icon"><svg class="i" aria-hidden="true"><use href="#i-wrench"/></svg></span>
         <p class="cs-title">공사 중이에요</p>
         <p class="cs-desc">치과별 거래명세서 조회는 개발 중이에요.</p>
       </div>
@@ -339,23 +394,24 @@
     <div class="drawer-inner">
       <p class="drawer-head"><img src="icon-192.png" alt="" width="32" height="32">할일 보드</p>
       <p class="drawer-group">업무</p>
-      <button data-view="todo">✅ 할일</button>
-      <button data-view="journal">📝 영업일지</button>
-      <button data-view="collab">🤝 협업일지</button>
-      <button data-view="track">🧪 실험트랙</button>
-      <button data-view="alim">💬 알림톡 내역</button>
-      <button data-view="sales" id="salesNavBtn" hidden>📈 월별 매출 목표 (마스터)</button>
+      <button data-view="todo"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>할일</button>
+      <button data-view="journal"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg>영업일지</button>
+      <button data-view="collab"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>협업일지</button>
+      <button data-view="track"><svg class="i" aria-hidden="true"><use href="#i-flask"/></svg>실험트랙</button>
+      <button data-view="alim"><svg class="i" aria-hidden="true"><use href="#i-message"/></svg>알림톡 내역</button>
+      <button data-view="sales" id="salesNavBtn" hidden><svg class="i" aria-hidden="true"><use href="#i-trend"/></svg>월별 매출 목표 (마스터)</button>
       <p class="drawer-group">치과 <span class="drawer-soon">영업채널</span></p>
-      <button data-view="clinic" data-sub="board">🦷 치과 현황판</button>
-      <button data-view="clinic" data-sub="ar">💰 미납·미수</button>
-      <button data-view="clinic" data-sub="invoice">🧾 거래명세서</button>
+      <button data-view="clinic" data-sub="board"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg>치과 현황판</button>
+      <button data-view="clinic" data-sub="ar"><svg class="i" aria-hidden="true"><use href="#i-wallet"/></svg>미납·미수</button>
+      <button data-view="clinic" data-sub="dx"><svg class="i" aria-hidden="true"><use href="#i-percent"/></svg>진단 승인율</button>
+      <button data-view="clinic" data-sub="invoice"><svg class="i" aria-hidden="true"><use href="#i-receipt"/></svg>거래명세서</button>
       <p class="drawer-group">세일즈가이드</p>
-      <button data-view="calc" data-sub="calc">🧮 패키지 계산기</button>
-      <button data-view="calc" data-sub="date">📅 날짜계산기</button>
-      <button data-view="calc" data-sub="ment">💬 자주쓰는멘트</button>
+      <button data-view="calc" data-sub="calc"><svg class="i" aria-hidden="true"><use href="#i-calc"/></svg>패키지 계산기</button>
+      <button data-view="calc" data-sub="date"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>날짜계산기</button>
+      <button data-view="calc" data-sub="ment"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg>자주쓰는멘트</button>
       <p class="drawer-group">보고</p>
-      <button id="pptBtn">📊 주간보고 PPT</button>
-      <button id="reportBtn" hidden>📑 주간 엑셀 (마스터)</button>
+      <button id="pptBtn"><svg class="i" aria-hidden="true"><use href="#i-slides"/></svg>주간보고 PPT</button>
+      <button id="reportBtn" hidden><svg class="i" aria-hidden="true"><use href="#i-sheet"/></svg>주간 엑셀 (마스터)</button>
     </div>
   </dialog>
 
@@ -366,10 +422,10 @@
   <!-- 카드 메뉴 -->
   <dialog id="cardMenu" class="sheet">
     <p id="menuTitle" class="sheet-title"></p>
-    <button data-action="edit">✏️ 수정</button>
-    <button data-action="todo">↩️ 할 일로</button>
-    <button data-action="done">✅ 완료로</button>
-    <button data-action="delete" class="danger">🗑️ 삭제</button>
+    <button data-action="edit"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg>수정</button>
+    <button data-action="todo"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg>할 일로</button>
+    <button data-action="done"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>완료로</button>
+    <button data-action="delete" class="danger"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>삭제</button>
     <button data-action="close" class="muted">닫기</button>
   </dialog>
 
@@ -392,10 +448,10 @@
     <p class="sheet-title" tabindex="-1" autofocus>어떤 방문인가요?</p>
     <div class="visit-choices">
       <button type="button" data-visit="일반영업">
-        <span class="vc-icon">🚀</span><span class="vc-name">일반영업</span><span class="vc-desc">신규 치과 영업 · 첫 상담</span>
+        <span class="vc-icon"><svg class="i" aria-hidden="true"><use href="#i-briefcase"/></svg></span><span class="vc-name">일반영업</span><span class="vc-desc">신규 치과 영업 · 첫 상담</span>
       </button>
       <button type="button" data-visit="관리방문">
-        <span class="vc-icon">🤝</span><span class="vc-name">관리방문</span><span class="vc-desc">기존 거래처 관리 · 정기 방문</span>
+        <span class="vc-icon"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg></span><span class="vc-name">관리방문</span><span class="vc-desc">기존 거래처 관리 · 정기 방문</span>
       </button>
     </div>
     <button data-action="close" class="muted">취소</button>
@@ -406,8 +462,8 @@
     <form id="journalForm" method="dialog" class="edit-form" autocomplete="off">
       <p id="journalDialogTitle" class="sheet-title" tabindex="-1" autofocus>영업일지 작성</p>
       <div class="segmented visit" id="jVisit">
-        <button type="button" data-value="일반영업">🚀 일반영업</button>
-        <button type="button" data-value="관리방문">🤝 관리방문</button>
+        <button type="button" data-value="일반영업"><svg class="i" aria-hidden="true"><use href="#i-briefcase"/></svg>일반영업</button>
+        <button type="button" data-value="관리방문"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>관리방문</button>
       </div>
       <label>방문일<input id="jDate" type="date" required></label>
       <div class="two-col">
@@ -518,7 +574,7 @@
     <form id="tcNoteForm" method="dialog" class="edit-form" autocomplete="off">
       <div class="sheet-head">
         <p id="tcNoteTitle" class="sheet-title" tabindex="-1" autofocus>치과</p>
-        <button type="button" id="tcNoteEditBtn" class="head-btn">✏️ 수정</button>
+        <button type="button" id="tcNoteEditBtn" class="head-btn"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg>수정</button>
       </div>
       <p id="tcNoteInfo" class="sheet-desc"></p>
       <ul id="tcNoteList" class="tc-notes"></ul>
@@ -571,20 +627,20 @@
   <dialog id="settings" class="sheet">
     <p class="sheet-title">설정</p>
     <p id="accountEmail" class="sheet-desc"></p>
-    <button id="nameBtn">🙂 이름 바꾸기 <span id="nameLabel" class="muted"></span></button>
+    <button id="nameBtn"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>이름 바꾸기 <span id="nameLabel" class="muted"></span></button>
     <div id="masterTools" hidden>
-      <button id="approvalBtn">👥 가입 승인 <span id="approvalCount" class="count-badge" hidden></span></button>
-      <button id="noticeEditBtn">📢 공지 작성 (마스터)</button>
-      <button id="promoEditBtn">🎁 프로모션 작성 (마스터)</button>
-      <button id="backupBtn">💾 전체 데이터 백업 <span id="backupLabel" class="muted"></span></button>
+      <button id="approvalBtn"><svg class="i" aria-hidden="true"><use href="#i-user-check"/></svg>가입 승인 <span id="approvalCount" class="count-badge" hidden></span></button>
+      <button id="noticeEditBtn"><svg class="i" aria-hidden="true"><use href="#i-megaphone"/></svg>공지 작성 (마스터)</button>
+      <button id="promoEditBtn"><svg class="i" aria-hidden="true"><use href="#i-gift"/></svg>프로모션 작성 (마스터)</button>
+      <button id="backupBtn"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg>전체 데이터 백업 <span id="backupLabel" class="muted"></span></button>
     </div>
-    <button id="archiveBtn">🗄️ 아카이브 <span id="archiveCount" class="muted"></span></button>
-    <button id="exportBtn">📤 할일 백업 내보내기</button>
-    <button id="importBtn">📥 할일 백업 가져오기</button>
+    <button id="archiveBtn"><svg class="i" aria-hidden="true"><use href="#i-archive"/></svg>아카이브 <span id="archiveCount" class="muted"></span></button>
+    <button id="exportBtn"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>할일 백업 내보내기</button>
+    <button id="importBtn"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>할일 백업 가져오기</button>
     <input id="importFile" type="file" accept="application/json,.json" hidden>
-    <button id="logoutBtn">🚪 로그아웃</button>
+    <button id="logoutBtn"><svg class="i" aria-hidden="true"><use href="#i-logout"/></svg>로그아웃</button>
     <button data-action="close" class="muted">닫기</button>
-    <p class="sheet-desc">앱 버전 35</p>
+    <p class="sheet-desc">앱 버전 36</p>
   </dialog>
 
   <!-- 주간 엑셀 (마스터) -->
@@ -615,7 +671,7 @@
     <p class="sheet-desc">완료 후 비운 항목이에요. 30일이 지나면 자동으로 삭제돼요.</p>
     <ul id="archiveList" class="archive-list"></ul>
     <p class="empty archive-empty">아카이브가 비어 있어요.</p>
-    <button id="archiveClearBtn" class="danger">🗑️ 아카이브 전체 삭제</button>
+    <button id="archiveClearBtn" class="danger"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>아카이브 전체 삭제</button>
     <button data-action="close" class="muted">닫기</button>
   </dialog>
 
@@ -625,7 +681,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
-  <script src="calc.js?v=35"></script>
-  <script src="app.js?v=35"></script>
+  <script src="calc.js?v=36"></script>
+  <script src="app.js?v=36"></script>
 </body>
 </html>

@@ -402,7 +402,7 @@ function schedulePull(delay = 400) {
 
 function setSync(state) {
   const el = $('#syncStatus');
-  el.textContent = { ok: '✓ 동기화됨', saving: '저장 중…', offline: '⚠ 오프라인' }[state] || '';
+  el.textContent = { ok: '동기화됨', saving: '저장 중…', offline: '오프라인' }[state] || '';
   el.classList.toggle('warn', state === 'offline');
 }
 
@@ -721,10 +721,22 @@ function dueLabel(due) {
   return { text: `${date.getMonth() + 1}/${date.getDate()} (${dday})`, diff };
 }
 
-function tagEl(text, cls = '') {
+// 선 아이콘 (index.html 맨 위 <symbol id="i-이름">)
+function iconEl(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'i');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', `#i-${name}`);
+  svg.append(use);
+  return svg;
+}
+
+function tagEl(text, cls = '', icon = '') {
   const span = document.createElement('span');
   span.className = `tag ${cls}`.trim();
   span.textContent = text;
+  if (icon) span.prepend(iconEl(icon));
   return span;
 }
 
@@ -739,9 +751,9 @@ function cardEl(task) {
     if (task.due) {
       const { text, diff } = dueLabel(task.due);
       const urgent = task.col !== 'done' && (diff <= 0 ? 'due-over' : diff === 1 ? 'due-soon' : '');
-      tags.append(tagEl(`📅 ${text}`, urgent || ''));
+      tags.append(tagEl(text, `due ${urgent || ''}`));
     }
-    if (task.clinic) tags.append(tagEl(`🦷 ${task.clinic}`, 'clinic'));
+    if (task.clinic) tags.append(tagEl(task.clinic, 'clinic', 'clinic'));
     li.append(tags);
   }
   if (task.isNew) {
@@ -889,7 +901,7 @@ const dueBtn = $('#dueBtn');
 
 function setDue(value) {
   dueInput.value = value;
-  dueBtn.textContent = value ? `📅 ${dueLabel(value).text}` : '📅 날짜';
+  dueBtn.replaceChildren(iconEl('calendar'), value ? dueLabel(value).text : '날짜');
   dueBtn.classList.toggle('set', !!value);
 }
 
@@ -942,12 +954,13 @@ function renderDayList(listSel, list, fill) {
   $(listSel).replaceChildren(...items);
 }
 
-function journalHead(title) {
+function journalHead(title, icon = '') {
   const head = document.createElement('div');
   head.className = 'j-head';
   const name = document.createElement('span');
   name.className = 'j-clinic';
   name.textContent = title;
+  if (icon) name.prepend(iconEl(icon));
   head.append(name);
   return head;
 }
@@ -957,7 +970,7 @@ function renderJournals() {
   if (journalMode === 'map' && MAP_READY) renderSalesMap();
   renderDayList('#journalList', journals, (li, j) => {
     const head = journalHead(j.clinic || '(치과명 없음)');
-    if (j.region) head.append(tagEl(`📍 ${j.region}`));
+    if (j.region) head.append(tagEl(j.region, '', 'pin'));
     if (j.visit) head.append(tagEl(j.visit, j.visit === '관리방문' ? 'visit-care' : 'visit-sales'));
     if (j.type) head.append(tagEl(j.type));
     if (j.temp) head.append(tagEl(`감도 ${j.temp}`, `temp-${j.temp}`));
@@ -1011,7 +1024,7 @@ function renderRevisit() {
     li.className = 'journal-item';
     li.dataset.id = last.id;
     const head = journalHead(last.clinic.trim());
-    if (last.region) head.append(tagEl(`📍 ${last.region}`));
+    if (last.region) head.append(tagEl(last.region, '', 'pin'));
     head.append(tagEl(`감도 ${last.temp}`, `temp-${last.temp}`));
     const meta = document.createElement('p');
     meta.className = 'revisit-meta';
@@ -1348,8 +1361,8 @@ function collabLine(label, text) {
 
 function renderCollabs() {
   renderDayList('#collabList', collabs, (li, c) => {
-    const head = journalHead(`🤝 ${c.partner || '(협력자 없음)'}`);
-    if (c.clinic) head.append(tagEl(`🦷 ${c.clinic}`));
+    const head = journalHead(c.partner || '(협력자 없음)', 'users');
+    if (c.clinic) head.append(tagEl(c.clinic, '', 'clinic'));
     li.append(head);
     if (c.how) li.append(collabLine('협력', c.how));
     if (c.result) li.append(collabLine('결과', c.result));
@@ -1447,7 +1460,7 @@ function quoteCard(q, sub = false) {
     el('p', 'quote-formula', q.formula),
   );
   if (q.discount) {
-    const promoLine = el('p', 'quote-promo', `🎁 프로모션 -${won(q.discount)}원`);
+    const promoLine = el('p', 'quote-promo', `프로모션 -${won(q.discount)}원`);
     promoLine.append(el('span', 'quote-list', `정가 ${won(q.listPrice)}원`));
     card.append(promoLine);
   }
@@ -1498,7 +1511,7 @@ function renderQuote() {
   if (alt) {
     const tip = el('div', 'quote-tip');
     const benefit = alt.key === 'unit' ? '' : ` · 보증 ${alt.warranty}, 리파인먼트 ${alt.refinement}`;
-    tip.append('💡 ', el('strong', '', `${alt.name}`), ` 적용 시 ${won(alt.price)}원 — `,
+    tip.append(el('strong', '', `${alt.name}`), ` 적용 시 ${won(alt.price)}원 — `,
       el('strong', '', `${won(alt.saving)}원 절감`), benefit);
     nodes.push(tip, quoteCard(alt, true));
     lines.push(`· 추천 ${alt.name}: ${won(alt.price)}원${promoNote(alt)} (${won(alt.saving)}원 절감${benefit})`);
@@ -1566,7 +1579,7 @@ $('#guideTabs').addEventListener('click', (e) => {
 const CLINIC_KEY = 'clinic-tab';
 const canSales = () => isMaster() || salesAccess;
 function setClinicTab(tab) {
-  if (!['board', 'ar', 'invoice'].includes(tab)) tab = 'board';
+  if (!['board', 'ar', 'dx', 'invoice'].includes(tab)) tab = 'board';
   $$('#clinicTabs .tab').forEach((b) => b.setAttribute('aria-selected', b.dataset.clinic === tab));
   $$('[data-clinic-pane]').forEach((p) => (p.hidden = p.dataset.clinicPane !== tab));
   try {
@@ -1635,7 +1648,7 @@ function renderAlim() {
     + (ago === null ? '' : ` · ${ago < 60 ? `${ago}분` : `${Math.floor(ago / 60)}시간`} 전 갱신`);
   renderDayList('#alimList', shown, (li, r) => {
     const head = journalHead(r.clinic_name || '(치과 없음)');
-    head.append(tagEl(r.success ? '✅ 성공' : '❌ 실패', r.success ? 'alim-ok' : 'alim-fail'));
+    head.append(tagEl(r.success ? '성공' : '실패', r.success ? 'alim-ok' : 'alim-fail', r.success ? 'ok' : 'x'));
     li.append(head);
     const p = document.createElement('p');
     p.className = 'j-content';
@@ -1702,9 +1715,9 @@ function renderTracks() {
     const on = trackOn(t);
     li.className = `journal-item track-card${on ? '' : ' track-done'}`;
     li.dataset.id = t.id;
-    const head = journalHead(`🧪 ${t.title || '(이름 없음)'}`);
+    const head = journalHead(t.title || '(이름 없음)', 'flask');
     head.append(tagEl(on ? '진행중' : '종료', on ? 'track-on' : ''));
-    head.append(tagEl(`📅 ${trackPeriod(t)}`, t.start && t.end ? '' : 'due-soon'));
+    head.append(tagEl(trackPeriod(t), t.start && t.end ? '' : 'due-soon', 'calendar'));
     li.append(head);
     if (t.purpose) li.append(collabLine('목적', t.purpose));
     if (t.plan) li.append(collabLine('진행', t.plan));
@@ -1730,7 +1743,7 @@ function renderTracks() {
       if (last) {
         const note = document.createElement('span');
         note.className = 'tc-last';
-        note.textContent = `📝 ${mdSlash(last.date)} ${last.text}`;
+        note.replaceChildren(iconEl('note'), `${mdSlash(last.date)} ${last.text}`);
         main.append(note);
       }
       const counts = document.createElement('div');
@@ -2614,7 +2627,7 @@ function renderArchive() {
     meta.textContent = `완료 ${formatTime(t.doneAt || t.archivedAt)} · ${daysLeft}일 후 삭제`;
     text.append(meta);
     const del = document.createElement('button');
-    del.textContent = '🗑️';
+    del.replaceChildren(iconEl('trash'));
     del.setAttribute('aria-label', '삭제');
     del.dataset.id = t.id;
     li.append(text, del);
@@ -3350,7 +3363,7 @@ $('#backupBtn').addEventListener('click', async () => {
   btn.disabled = true;
   const label = btn.firstChild;
   const original = label.textContent;
-  label.textContent = '💾 백업 파일 만드는 중… ';
+  label.textContent = '백업 파일 만드는 중… ';
   try {
     const r = await buildFullBackup();
     settings.close();
