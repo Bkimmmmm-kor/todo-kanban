@@ -9,7 +9,7 @@
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=36">
+  <link rel="stylesheet" href="style.css?v=37">
 </head>
 <body data-view="todo">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -606,6 +606,15 @@
       <p id="noteDialogTitle" class="sheet-title">공지 작성</p>
       <p class="sheet-desc">모든 사용자에게 보여요. 비워서 저장하면 내려가요.</p>
       <label><textarea id="noteText" rows="5"></textarea></label>
+      <div id="noteLevelField" hidden>
+        <p class="field-label">강도 (얼마나 눈에 띄게 할지)</p>
+        <div class="segmented note-level" id="noteLevel">
+          <button type="button" data-value="1">약</button>
+          <button type="button" data-value="2">중</button>
+          <button type="button" data-value="3">강</button>
+        </div>
+        <p id="noteLevelHint" class="note-level-hint"></p>
+      </div>
       <div id="promoFields" hidden>
         <p class="field-label">패키지별 할인 (만원 단위 · 비우면 할인 없음)</p>
         <div class="promo-grid">
@@ -640,7 +649,7 @@
     <input id="importFile" type="file" accept="application/json,.json" hidden>
     <button id="logoutBtn"><svg class="i" aria-hidden="true"><use href="#i-logout"/></svg>로그아웃</button>
     <button data-action="close" class="muted">닫기</button>
-    <p class="sheet-desc">앱 버전 36</p>
+    <p class="sheet-desc">앱 버전 37</p>
   </dialog>
 
   <!-- 주간 엑셀 (마스터) -->
@@ -681,7 +690,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
-  <script src="calc.js?v=36"></script>
-  <script src="app.js?v=36"></script>
+  <script src="calc.js?v=37"></script>
+  <script src="app.js?v=37"></script>
 </body>
 </html>

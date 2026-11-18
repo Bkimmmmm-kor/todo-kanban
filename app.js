@@ -373,6 +373,7 @@ async function pull() {
     promo = { discounts: {}, until: '' };
     boardRes.data.forEach((r) => {
       notes[r.kind] = r.body || '';
+      if (r.kind === 'notice') notes.noticeLevel = noteLevel(r.data?.level);
       if (r.kind === 'promo' && r.data) promo = { discounts: r.data.discounts || {}, until: r.data.until || '' };
     });
     // 수가표는 없어도 나머지 동기화는 계속
@@ -2269,6 +2270,13 @@ try {
 
 // ================= 공지 / 프로모션 =================
 const NOTE_LABELS = { notice: '공지', promo: '프로모션' };
+// 공지 강도 (board.data.level): 1 약 · 2 중 · 3 강
+const NOTE_LEVEL_HINTS = {
+  1: '약: 공지 끝에 작은 NEW 표시만 붙어요.',
+  2: '중: 라임색 테두리와 NEW 배지로 눈에 띄어요.',
+  3: '강: 진한 카드에 색이 계속 바뀌는 NEW가 붙어요. 꼭 봐야 하는 공지에만 쓰세요.',
+};
+const noteLevel = (v) => ([1, 2, 3].includes(Number(v)) ? Number(v) : 1);
 
 const PROMO_PKGS = [['lite', 'Lite'], ['moderate', 'Moderate'], ['advanced', 'Advanced'], ['comprehensive', 'Comprehensive']];
 
@@ -2297,6 +2305,10 @@ function renderNotes() {
     el.querySelector('.note-body').textContent = text;
     const badge = el.querySelector('.note-new');
     if (badge) badge.hidden = !hasContent;
+    if (kind === 'notice') {
+      if (hasContent) el.dataset.level = noteLevel(notes.noticeLevel);
+      else delete el.dataset.level;
+    }
     const chips = el.querySelector('.promo-chips');
     if (chips) {
       const items = expired ? [] : PROMO_PKGS
@@ -2325,6 +2337,8 @@ function openNoteEditor(kind) {
   noteKind = kind;
   $('#noteDialogTitle').textContent = `${NOTE_LABELS[kind]} 작성`;
   $('#noteText').value = notes[kind] || '';
+  $('#noteLevelField').hidden = kind !== 'notice';
+  setNoteLevel(noteLevel(notes.noticeLevel));
   const isPromo = kind === 'promo';
   $('#promoFields').hidden = !isPromo;
   if (isPromo) {
@@ -2336,6 +2350,12 @@ function openNoteEditor(kind) {
   }
   noteDialog.showModal();
 }
+
+function setNoteLevel(level) {
+  setSeg($('#noteLevel'), level);
+  $('#noteLevelHint').textContent = NOTE_LEVEL_HINTS[level];
+}
+bindSeg($('#noteLevel'), (v) => setNoteLevel(noteLevel(v)), false);
 
 $$('.board-note').forEach((el) => el.addEventListener('click', () => {
   if (isMaster()) openNoteEditor(el.dataset.kind);
@@ -2352,6 +2372,11 @@ $('#noteForm').addEventListener('submit', async () => {
   const row = { kind, body };
   const prevBody = notes[kind];
   const prevPromo = promo;
+  const prevLevel = notes.noticeLevel;
+  if (kind === 'notice') {
+    notes.noticeLevel = noteLevel(segValue($('#noteLevel')));
+    row.data = { level: notes.noticeLevel };
+  }
   if (kind === 'promo') {
     const discounts = {};
     $$('#promoFields [data-pkg]').forEach((input) => {
@@ -2367,6 +2392,7 @@ $('#noteForm').addEventListener('submit', async () => {
   const { error } = await sb.from('board').upsert(row);
   if (error) {
     notes[kind] = prevBody;
+    notes.noticeLevel = prevLevel;
     promo = prevPromo;
     renderNotes();
     renderQuote();

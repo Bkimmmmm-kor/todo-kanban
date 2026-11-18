@@ -6,7 +6,8 @@
 - 서버: Supabase (주소와 공개 키는 app.js 위쪽에 있음)
 - 메뉴: 왼쪽 서랍(☰). 업무(할일 칸반/달력 · 영업일지(일지 / 재방리스트 / 영업지도) · 협업일지 · 실험트랙 · 알림톡 내역 · 월별 매출 목표(마스터만)) · 치과(현황판 / 미납·미수 / 진단 승인율 / 거래명세서(공사 중)) · 세일즈가이드(패키지 계산기 / 날짜계산기 / 자주쓰는멘트) · 보고(주간보고 PPT, 주간 엑셀은 마스터만)
 - 진단 승인율(v36): 영업채널(사내 서버 Clinic dashboard) views/dx_page.py + dx_followup.py(board.py 진단 단계 재사용) + dx_notes.py(상태·비고, data/dx_notes.db SQLite). 할일보드는 치과 탭 'dx'에서 사내 서버 /dx 를 여는 버튼만 있음 (환자 정보는 Supabase에 안 올림)
-- 디자인(v36 unslop): 이모지 대신 index.html 맨 위 lucide 선 아이콘 심볼(<svg class="i"><use href="#i-이름"/></svg>, JS는 iconEl·tagEl(text, cls, icon)), 녹회색 중립 + 청록 강조 하나, Pretendard, 굵기 600까지. 새 화면도 이 규칙을 따를 것
+- 디자인(v36 unslop): 이모지 대신 index.html 맨 위 lucide 선 아이콘 심볼(<svg class="i"><use href="#i-이름"/></svg>, JS는 iconEl·tagEl(text, cls, icon)), 녹회색 중립 + 라임 강조(v37: 글자 --accent #4d7c0f, 바탕 --accent-fill #a3e635 + 진한 글자). 급한 것(지남·D-day 빨강, D-1 호박, 감도 상·중)은 꽉 찬 색, Pretendard, 굵기 600까지. 새 화면도 이 규칙을 따를 것
+- 공지 강도(v37): 공지 작성 시 약/중/강 → board 표 notice 행의 data.level(1~3, SQL 없음). 약=작은 NEW 점, 중=라임 테두리+NEW 배지, 강=진한 카드+무지개로 바뀌는 NEW(psy 애니메이션)
 - 주간보고 자동 저장(v35): 미니PC 작업 스케줄러 'Realigner Weekly Report'가 매주 일요일 23:59에 `auto/weekly_download.ps1` 실행 → 전용 크롬 프로필(`%LOCALAPPDATA%\RealignerWeekly`, 마스터 로그인 유지)로 앱을 `#auto-weekly`로 열면 app.js `runAutoWeekly`가 주간보고 PPT + 주간 엑셀(오늘 또는 그 전 일요일로 끝나는 주)을 `Desktop\Realigner_sales\weekend sales report`에 받음. 결과는 그 폴더 `자동다운로드_기록.txt`. 로그인이 풀리면 `auto/setup_weekly.ps1` 다시 실행(다운로드 폴더 설정 + 작업 등록 + 로그인 창)
 - 영업지도(v30부터 보류·공사 중, app.js MAP_READY=false): `map/capital.json`(수도권 시·구 경계 + 동 이름 사전, vuski/admdongkor 행정동 2026-10을 시·구로 합쳐 만든 것). 일지 지역 → 직접 고른 연결(`region_map`, 공용) → 시·구 이름 → 동 이름 순으로 찾음. 색: 마지막 방문 3개월 안 파랑 / 3개월+ 초록 / 6개월+ 노랑 / 12개월+·없음 빨강
 - 월별 매출(sales_monthly)은 사내 미니PC `Clinic dashboard/sales_sync.py`가 30분마다 월 합계만 올림(마스터만 읽기). 목표는 sales_targets(마스터가 앱에서 수정)
