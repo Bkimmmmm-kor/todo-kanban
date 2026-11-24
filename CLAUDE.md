@@ -5,7 +5,8 @@
 - 배포 주소: https://bkimmmmm-kor.github.io/todo-kanban/
 - 서버: Supabase (주소와 공개 키는 app.js 위쪽에 있음)
 - 메뉴: 왼쪽 서랍(☰). 업무(할일 칸반/달력 · 영업일지(일지 / 재방리스트 / 영업지도) · 협업일지 · 실험트랙 · 알림톡 내역 · 월별 매출 목표(마스터만)) · 치과(현황판 / 미납·미수 / 진단 승인율 / 거래명세서(공사 중)) · 세일즈가이드(패키지 계산기 / 날짜계산기 / 자주쓰는멘트) · 보고(주간보고 PPT, 주간 엑셀은 마스터만)
-- 진단 승인율(v36): 영업채널(사내 서버 Clinic dashboard) views/dx_page.py + dx_followup.py(board.py 진단 단계 재사용) + dx_notes.py(상태·비고, data/dx_notes.db SQLite). 할일보드는 치과 탭 'dx'에서 사내 서버 /dx 를 여는 버튼만 있음 (환자 정보는 Supabase에 안 올림)
+- 진단 승인율(v36): 영업채널(사내 서버 Clinic dashboard) views/dx_page.py + dx_followup.py(board.py 진단 단계 재사용) + dx_notes.py(상태·비고, data/dx_notes.db SQLite). 할일보드는 치과 탭 'dx'에서 사내 서버 /dx 를 여는 버튼만 있음 (환자 정보는 Supabase에 안 올림). 상태·비고는 st.data_editor를 쓰지 말 것(칸에 바로 치면 한글 첫 글자가 영문으로 들어감) → 줄마다 selectbox + text_input 폼(2026-11-24)
+- 달력 연차·행사(v38, schema_v13 `cal_events`): 영업부 공용. 연차 = 누구나 자기 것(연차/오전반차/오후반차, 달력에 '이름M 연차' 빨강, 이름은 서버 트리거가 프로필에서 채움), 행사 = 마스터만(세미나·학회·박람회, 진한 바탕 + 라임 줄). 날짜 고른 뒤 '연차'/'행사' 버튼 → 서버에 바로 저장(오프라인 저장 없음). 남의 연차는 마스터만 고침
 - 디자인(v36 unslop): 이모지 대신 index.html 맨 위 lucide 선 아이콘 심볼(<svg class="i"><use href="#i-이름"/></svg>, JS는 iconEl·tagEl(text, cls, icon)), 녹회색 중립 + 라임 강조(v37: 글자 --accent #4d7c0f, 바탕 --accent-fill #a3e635 + 진한 글자). 급한 것(지남·D-day 빨강, D-1 호박, 감도 상·중)은 꽉 찬 색, Pretendard, 굵기 600까지. 새 화면도 이 규칙을 따를 것
 - 공지 강도(v37): 공지 작성 시 약/중/강 → board 표 notice 행의 data.level(1~3, SQL 없음). 약=작은 NEW 점, 중=라임 테두리+NEW 배지, 강=진한 카드+무지개로 바뀌는 NEW(psy 애니메이션)
 - 주간보고 자동 저장(v35): 미니PC 작업 스케줄러 'Realigner Weekly Report'가 매주 일요일 23:59에 `auto/weekly_download.ps1` 실행 → 전용 크롬 프로필(`%LOCALAPPDATA%\RealignerWeekly`, 마스터 로그인 유지)로 앱을 `#auto-weekly`로 열면 app.js `runAutoWeekly`가 주간보고 PPT + 주간 엑셀(오늘 또는 그 전 일요일로 끝나는 주)을 `Desktop\Realigner_sales\weekend sales report`에 받음. 결과는 그 폴더 `자동다운로드_기록.txt`. 로그인이 풀리면 `auto/setup_weekly.ps1` 다시 실행(다운로드 폴더 설정 + 작업 등록 + 로그인 창)

@@ -51,6 +51,7 @@ let calMonth = null; // 달력에 보이는 달 (1일)
 let calSel = null; // 달력에서 고른 날 'YYYY-MM-DD'
 let journalMode = 'list'; // 영업일지 보기: list / revisit(재방리스트) / map(영업지도)
 let regionMap = {}; // 일지 지역 이름 → 지도 시·구 (공용, 직접 고른 것)
+let calEvents = []; // 달력 연차·행사 (영업부 공용, cal_events 표)
 
 const isMaster = () => MASTER_EMAILS.includes(user?.email?.toLowerCase());
 
@@ -248,7 +249,7 @@ function saveCache() {
   if (!user) return;
   try {
     localStorage.setItem(cacheKey(), JSON.stringify({
-      tasks, archive, journals, collabs, tracks, notes, promo, regionMap, profileName, priceData: priceTable, approved: accessOk,
+      tasks, archive, journals, collabs, tracks, notes, promo, regionMap, calEvents, profileName, priceData: priceTable, approved: accessOk,
       synced: Object.fromEntries(Object.entries(stores).map(([k, s]) => [k, [...s.synced]])),
     }));
   } catch { /* 저장 공간 부족 등: 서버 저장은 계속됨 */ }
@@ -265,6 +266,7 @@ function loadCache() {
     collabs = data.collabs || [];
     tracks = data.tracks || [];
     regionMap = data.regionMap || {};
+    calEvents = data.calEvents || [];
     notes = data.notes || notes;
     promo = data.promo || promo;
     dropDoing();
@@ -351,7 +353,8 @@ async function pull() {
   try {
     if (!(await queuePush())) return;
     const uid = user.id;
-    const [taskData, journalData, collabData, trackData, boardRes, priceRes, regionRes] = await Promise.all([
+    const calSince = ymd(new Date(Date.now() - CAL_KEEP_DAYS * DAY_MS));
+    const [taskData, journalData, collabData, trackData, boardRes, priceRes, regionRes, calData] = await Promise.all([
       // 마스터는 모든 사람 것을 볼 수 있으므로 내 것만 받음
       selectAll(() => sb.from('tasks').select('*').eq('user_id', uid).order('id')),
       selectAll(() => sb.from('journals').select('*').eq('user_id', uid).order('id')),
@@ -360,6 +363,8 @@ async function pull() {
       sb.from('board').select('kind, body, data'),
       sb.from('price_table').select('data').maybeSingle(),
       sb.from('region_map').select('region, area'),
+      // 연차·행사는 못 받아도 나머지 동기화는 계속
+      selectAll(() => sb.from('cal_events').select(CAL_COLS).gte('end_date', calSince).order('id')).catch((error) => ({ error })),
     ]);
     if (boardRes.error) throw boardRes.error;
     if (user?.id !== uid) return; // 받는 사이 로그아웃
@@ -381,6 +386,8 @@ async function pull() {
     else setPriceTable(priceRes.data?.data);
     if (regionRes.error) console.error('[sync] region_map', regionRes.error);
     else regionMap = Object.fromEntries(regionRes.data.map((r) => [r.region, r.area]));
+    if (calData.error) console.error('[sync] cal_events', calData.error);
+    else calEvents = calData.map(evFromRow);
     if (dropDoing()) queuePush();
     saveCache();
     renderAll();
@@ -672,6 +679,13 @@ function renderCalendar() {
     num.className = 'cal-num';
     num.textContent = d.getDate();
     cell.append(num);
+    // 행사(공지) → 연차 → 할 일 순서
+    for (const ev of eventsOn(day)) {
+      const item = document.createElement('span');
+      item.className = `cal-item ev-${ev.kind}`;
+      item.textContent = evLabel(ev);
+      cell.append(item);
+    }
     for (const t of byDay.get(day) || []) {
       const item = document.createElement('span');
       item.className = `cal-item${t.col === 'done' ? ' done' : ''}`;
@@ -683,8 +697,171 @@ function renderCalendar() {
   $('#calGrid').replaceChildren(...cells);
   const list = byDay.get(calSel) || [];
   $('#calDayTitle').textContent = `${dayLabel(calSel)} · ${list.length}개`;
+  $('#calEvents').replaceChildren(...eventsOn(calSel).map(evRowEl));
+  $('#calEventBtn').hidden = !isMaster();
   $('#calList').replaceChildren(...list.map(cardEl));
 }
+
+// ---------- 달력 연차 · 행사 (영업부 공용) ----------
+// 연차: 누구나 자기 것을 적음 → 모두의 달력에 '이름M 연차' (빨강)
+// 행사: 마스터만 적음 (주말 세미나·학회·박람회 등) → 모두의 달력에 공지처럼
+const CAL_COLS = 'id, kind, start_date, end_date, title, memo, user_id, author, created_at';
+const CAL_KEEP_DAYS = 400; // 이만큼 지난 일정은 받지 않음
+const LEAVE_TYPES = ['연차', '오전반차', '오후반차'];
+
+function evFromRow(r) {
+  return {
+    id: r.id,
+    kind: r.kind === 'event' ? 'event' : 'leave',
+    start: r.start_date,
+    end: r.end_date || r.start_date,
+    title: r.title || '',
+    memo: r.memo || '',
+    userId: r.user_id,
+    author: r.author || '',
+    createdAt: toMs(r.created_at) || 0,
+  };
+}
+
+const evToRow = (ev) => ({
+  id: ev.id, kind: ev.kind, start_date: ev.start, end_date: ev.end, title: ev.title || null, memo: ev.memo || null, user_id: ev.userId,
+});
+
+const evLabel = (ev) => (ev.kind === 'leave' ? `${ev.author || '이름 없음'}M ${ev.title || '연차'}` : ev.title);
+const mdLabel = (s) => `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}`;
+const evPeriod = (ev) => (ev.start === ev.end ? '' : `${mdLabel(ev.start)}~${mdLabel(ev.end)}`);
+const canEditEv = (ev) => isMaster() || (ev.kind === 'leave' && ev.userId === user?.id);
+
+function eventsOn(day) {
+  return calEvents
+    .filter((ev) => ev.start <= day && day <= ev.end)
+    .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'event' ? -1 : 1) || a.start.localeCompare(b.start) || a.createdAt - b.createdAt);
+}
+
+function evRowEl(ev) {
+  const li = document.createElement('li');
+  li.className = `cal-ev ${ev.kind}`;
+  li.dataset.id = ev.id;
+  li.append(iconEl(ev.kind === 'leave' ? 'plane' : 'megaphone'));
+  const body = document.createElement('div');
+  body.className = 'cal-ev-body';
+  const title = document.createElement('p');
+  title.className = 'cal-ev-title';
+  title.textContent = evLabel(ev);
+  body.append(title);
+  const sub = [evPeriod(ev), ev.memo].filter(Boolean).join(' · ');
+  if (sub) {
+    const p = document.createElement('p');
+    p.className = 'cal-ev-sub';
+    p.textContent = sub;
+    body.append(p);
+  }
+  li.append(body);
+  if (canEditEv(ev)) {
+    li.classList.add('editable');
+    li.append(iconEl('pen'));
+  }
+  return li;
+}
+
+function upsertEv(ev) {
+  calEvents = [...calEvents.filter((x) => x.id !== ev.id), ev];
+  saveCache();
+  renderCalendar();
+}
+
+const evDialog = $('#evDialog');
+let evKind = 'leave';
+let evEdit = null; // 고치는 일정 (새로 쓰면 null)
+
+function syncEvForm() {
+  const leave = evKind === 'leave';
+  const type = segValue($('#evLeaveType')) || '연차';
+  const half = leave && type !== '연차'; // 반차는 하루
+  const end = $('#evEnd');
+  end.disabled = half;
+  if (half || !end.value || end.value < $('#evStart').value) end.value = $('#evStart').value;
+  $('#evDesc').textContent = leave
+    ? `영업부 모두의 달력에 '${evEdit?.author || profileName || '이름'}M ${type}'로 보여요.`
+    : '모든 사람의 달력에 공지처럼 보여요. 주말 세미나·학회·박람회 같은 행사를 적어 주세요.';
+}
+
+function openEv(kind, ev = null) {
+  if (!sb || !user || !accessOk) return showToast('인터넷에 연결된 뒤 다시 해 주세요.');
+  evKind = ev?.kind || kind;
+  evEdit = ev;
+  const leave = evKind === 'leave';
+  $('#evDialogTitle').textContent = `${leave ? '연차' : '행사'} ${ev ? '수정' : '쓰기'}`;
+  $('#evLeaveFields').hidden = !leave;
+  $('#evEventFields').hidden = leave;
+  $('#evTitle').required = !leave;
+  setSeg($('#evLeaveType'), leave ? (LEAVE_TYPES.includes(ev?.title) ? ev.title : '연차') : '');
+  $('#evTitle').value = leave ? '' : ev?.title || '';
+  $('#evMemo').value = leave ? '' : ev?.memo || '';
+  $('#evStart').value = ev?.start || calSel;
+  $('#evEnd').value = ev?.end || calSel;
+  $('#evDeleteBtn').hidden = !ev;
+  syncEvForm();
+  evDialog.showModal();
+}
+
+bindSeg($('#evLeaveType'), syncEvForm, false);
+$('#evStart').addEventListener('change', syncEvForm);
+$('#calLeaveBtn').addEventListener('click', () => openEv('leave'));
+$('#calEventBtn').addEventListener('click', () => openEv('event'));
+$('#calEvents').addEventListener('click', (e) => {
+  const ev = calEvents.find((x) => x.id === e.target.closest('.cal-ev.editable')?.dataset.id);
+  if (ev) openEv(ev.kind, ev);
+});
+
+$('#evForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); // 서버에 저장된 뒤에 닫음 (실패하면 적은 내용이 남아 있게)
+  const leave = evKind === 'leave';
+  const row = {
+    kind: evKind,
+    start_date: $('#evStart').value,
+    end_date: $('#evEnd').value || $('#evStart').value,
+    title: leave ? (segValue($('#evLeaveType')) || '연차') : $('#evTitle').value.trim(),
+    memo: leave ? null : ($('#evMemo').value.trim() || null),
+  };
+  if (!row.start_date) return showToast('날짜를 골라 주세요.');
+  if (row.end_date < row.start_date) return showToast('종료일이 시작일보다 빨라요.');
+  if (!leave && !row.title) return showToast('행사 이름을 적어 주세요.');
+  const btn = e.submitter || $('#evForm .primary');
+  btn.disabled = true;
+  try {
+    const { data, error } = await (evEdit
+      ? sb.from('cal_events').update(row).eq('id', evEdit.id).select(CAL_COLS)
+      : sb.from('cal_events').insert({ id: newId(), ...row }).select(CAL_COLS));
+    if (error || !data?.length) {
+      showToast(`저장하지 못했어요: ${error?.message || '권한이 없어요'}`);
+      return;
+    }
+    evDialog.close();
+    const ev = evFromRow(data[0]);
+    upsertEv(ev);
+    vibrate(30);
+    showToast(leave ? `${ev.title || '연차'}를 올렸어요. 모두의 달력에 '${evLabel(ev)}'로 보여요.` : '행사를 올렸어요. 모두의 달력에 보여요.');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('#evDeleteBtn').addEventListener('click', async () => {
+  const ev = evEdit;
+  if (!ev) return;
+  const { data, error } = await sb.from('cal_events').delete().eq('id', ev.id).select('id');
+  if (error || !data?.length) return showToast(`지우지 못했어요: ${error?.message || '권한이 없어요'}`);
+  evDialog.close();
+  calEvents = calEvents.filter((x) => x.id !== ev.id);
+  saveCache();
+  renderCalendar();
+  showToast(`'${evLabel(ev)}' 일정을 지웠어요.`, async () => {
+    const res = await sb.from('cal_events').insert(evToRow(ev)).select(CAL_COLS);
+    if (res.error || !res.data?.length) return showToast(`되돌리지 못했어요: ${res.error?.message || '권한이 없어요'}`);
+    upsertEv(evFromRow(res.data[0]));
+  });
+});
 
 $$('#todoMode button').forEach((b) => b.addEventListener('click', () => setTodoMode(b.dataset.mode)));
 $('#calGrid').addEventListener('click', (e) => {
@@ -3481,6 +3658,7 @@ function setUser(u) {
   collabs = [];
   tracks = [];
   regionMap = {};
+  calEvents = [];
   notes = { notice: '', promo: '' };
   promo = { discounts: {}, until: '' };
   profileName = '';
@@ -3513,6 +3691,7 @@ function setUser(u) {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tracks', filter: mine }, () => schedulePull())
     .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'tracks' }, () => schedulePull())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'board' }, () => schedulePull())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'cal_events' }, () => schedulePull())
     // 승인 상태가 바뀌면 바로 반영 (마스터는 새 가입 요청 알림)
     .on('postgres_changes', isMaster()
       ? { event: '*', schema: 'public', table: 'profiles' }

@@ -9,7 +9,7 @@
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=37">
+  <link rel="stylesheet" href="style.css?v=38">
 </head>
 <body data-view="todo">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -54,6 +54,7 @@
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
     <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
     <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-plane" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></symbol>
     <symbol id="i-note" viewBox="0 0 24 24"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/></symbol>
   </svg>
   <header class="top">
@@ -133,7 +134,13 @@
       </div>
       <div class="cal-week"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
       <div class="cal-grid" id="calGrid"></div>
-      <p class="cal-day-title" id="calDayTitle"></p>
+      <div class="cal-day-head">
+        <p class="cal-day-title" id="calDayTitle"></p>
+        <button type="button" id="calLeaveBtn" class="cal-add"><svg class="i" aria-hidden="true"><use href="#i-plane"/></svg>연차</button>
+        <button type="button" id="calEventBtn" class="cal-add" hidden><svg class="i" aria-hidden="true"><use href="#i-megaphone"/></svg>행사</button>
+      </div>
+      <!-- 연차·행사: 영업부 모두가 같이 봄 -->
+      <ul class="cal-events" id="calEvents"></ul>
       <ul class="cards" id="calList"></ul>
       <p class="empty">이 날 할 일이 없어요. 아래에 적어 보세요.</p>
     </main>
@@ -443,6 +450,34 @@
     </form>
   </dialog>
 
+  <!-- 달력 연차(누구나) / 행사(마스터) 쓰기 -->
+  <dialog id="evDialog" class="sheet">
+    <form id="evForm" method="dialog" class="edit-form" autocomplete="off">
+      <p id="evDialogTitle" class="sheet-title" tabindex="-1" autofocus>연차 쓰기</p>
+      <p id="evDesc" class="sheet-desc"></p>
+      <div id="evLeaveFields">
+        <div class="segmented" id="evLeaveType">
+          <button type="button" data-value="연차">연차</button>
+          <button type="button" data-value="오전반차">오전 반차</button>
+          <button type="button" data-value="오후반차">오후 반차</button>
+        </div>
+      </div>
+      <div id="evEventFields" hidden>
+        <label>행사 이름<input id="evTitle" type="text" maxlength="60" placeholder="예: 교정학회 추계학술대회"></label>
+        <label>장소·메모 (선택)<input id="evMemo" type="text" maxlength="100" placeholder="예: 코엑스 C홀, 부스 B-12"></label>
+      </div>
+      <div class="two-col">
+        <label>시작일<input id="evStart" type="date" required></label>
+        <label>종료일<input id="evEnd" type="date"></label>
+      </div>
+      <div class="edit-actions">
+        <button type="button" id="evDeleteBtn" class="danger" hidden>삭제</button>
+        <button type="button" data-action="close" class="muted">취소</button>
+        <button type="submit" class="primary">저장</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- 영업일지: 방문 유형 먼저 고르기 -->
   <dialog id="visitTypeDialog" class="sheet">
     <p class="sheet-title" tabindex="-1" autofocus>어떤 방문인가요?</p>
@@ -649,7 +684,7 @@
     <input id="importFile" type="file" accept="application/json,.json" hidden>
     <button id="logoutBtn"><svg class="i" aria-hidden="true"><use href="#i-logout"/></svg>로그아웃</button>
     <button data-action="close" class="muted">닫기</button>
-    <p class="sheet-desc">앱 버전 37</p>
+    <p class="sheet-desc">앱 버전 38</p>
   </dialog>
 
   <!-- 주간 엑셀 (마스터) -->
@@ -690,7 +725,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
-  <script src="calc.js?v=37"></script>
-  <script src="app.js?v=37"></script>
+  <script src="calc.js?v=38"></script>
+  <script src="app.js?v=38"></script>
 </body>
 </html>
