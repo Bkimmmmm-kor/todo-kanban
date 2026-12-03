@@ -9,15 +9,16 @@
 - 달력 연차·행사(v38, schema_v13 `cal_events`): 영업부 공용. 연차 = 누구나 자기 것(연차/오전반차/오후반차, 달력에 '이름M 연차' 빨강, 이름은 서버 트리거가 프로필에서 채움), 행사 = 마스터만(세미나·학회·박람회, 진한 바탕 + 라임 줄). 날짜 고른 뒤 '연차'/'행사' 버튼 → 서버에 바로 저장(오프라인 저장 없음). 남의 연차는 마스터만 고침
 - 디자인(v36 unslop): 이모지 대신 index.html 맨 위 lucide 선 아이콘 심볼(<svg class="i"><use href="#i-이름"/></svg>, JS는 iconEl·tagEl(text, cls, icon)), 녹회색 중립 + 라임 강조(v37: 글자 --accent #4d7c0f, 바탕 --accent-fill #a3e635 + 진한 글자). 급한 것(지남·D-day 빨강, D-1 호박, 감도 상·중)은 꽉 찬 색, Pretendard, 굵기 600까지. 새 화면도 이 규칙을 따를 것
 - 공지 강도(v37): 공지 작성 시 약/중/강 → board 표 notice 행의 data.level(1~3, SQL 없음). 약=작은 NEW 점, 중=라임 테두리+NEW 배지, 강=진한 카드+무지개로 바뀌는 NEW(psy 애니메이션)
-- 주간보고 자동 저장(v35): 미니PC 작업 스케줄러 'Realigner Weekly Report'가 매주 일요일 23:59에 `auto/weekly_download.ps1` 실행 → 전용 크롬 프로필(`%LOCALAPPDATA%\RealignerWeekly`, 마스터 로그인 유지)로 앱을 `#auto-weekly`로 열면 app.js `runAutoWeekly`가 주간보고 PPT + 주간 엑셀(오늘 또는 그 전 일요일로 끝나는 주)을 `Desktop\Realigner_sales\weekend sales report`에 받음. 결과는 그 폴더 `자동다운로드_기록.txt`. 로그인이 풀리면 `auto/setup_weekly.ps1` 다시 실행(다운로드 폴더 설정 + 작업 등록 + 로그인 창)
+- 주간보고 자동 저장(v35): 미니PC 작업 스케줄러 'Realigner Weekly Report'가 매주 일요일 23:59에 `auto/weekly_download.ps1` 실행 → 전용 크롬 프로필(`%LOCALAPPDATA%\RealignerWeekly`, 마스터 로그인 유지)로 앱을 `#auto-weekly`로 열면 app.js `runAutoWeekly`가 주간보고 PPT + 주간 엑셀(오늘 또는 그 전 일요일로 끝나는 주)을 `Desktop\Realigner_sales\weekend sales report`에 받음. 결과는 그 폴더 `자동다운로드_기록.txt`. v39부터 마스터 전체 백업(할일보드_전체백업_날짜.xlsx)도 같이 받아 `Clinic dashboard\할일보드백업`으로 옮김. 마지막 백업 시각은 서버 board 'backup' 줄(data.at)에 남아 어느 기기든 '30일 경과' 알림이 같이 꺼짐. 로그인이 풀리면 `auto/setup_weekly.ps1` 다시 실행(다운로드 폴더 설정 + 작업 등록 + 로그인 창)
 - 영업지도(v30부터 보류·공사 중, app.js MAP_READY=false): `map/capital.json`(수도권 시·구 경계 + 동 이름 사전, vuski/admdongkor 행정동 2026-10을 시·구로 합쳐 만든 것). 일지 지역 → 직접 고른 연결(`region_map`, 공용) → 시·구 이름 → 동 이름 순으로 찾음. 색: 마지막 방문 3개월 안 파랑 / 3개월+ 초록 / 6개월+ 노랑 / 12개월+·없음 빨강
 - 월별 매출(sales_monthly)은 사내 미니PC `Clinic dashboard/sales_sync.py`가 30분마다 월 합계만 올림(마스터만 읽기). 목표는 sales_targets(마스터가 앱에서 수정)
+- 실험트랙 종료 보고서(v39, schema_v14 `tracks.report`): 기간이 끝난 트랙 카드에 '보고서 작성' → 유형(신규전환/판매독려/기타+이름)별 양식 `REPORT_TYPES`, 치과별 내용은 clinics[].report {source, promo, note}, 자동 요약 `trackReportSummary`(신규전환: 진단 0건 치과는 '추후 거래 희망 예상'). 마스터는 '종료 보고서 PPT'로 모든 사람의 끝난 트랙을 한 파일로. 새 유형은 REPORT_TYPES + 요약 문장만 추가
 - 실험트랙: 1인 1~2개가 보통(제한 없음). 치과 줄을 누르면 특이사항 기록 시트(clinics[].notes = [{date, text, at}]), 위 '✏️ 수정'으로 치과 수정. PPT 트랙 장 표 아래에 치과별 최근 특이사항
 - 주간보고 PPT: 마스터 = 월별 매출 → 영업사원별 실험트랙 → 영업사원별 주간보고 / 영업사원 = 본인 실험트랙 → 본인 주간보고 (세로 A4)
 
 ## 치과 메뉴 (영업채널)
 - 마스터가 승인 화면에서 '영업채널'을 켠 사람(profiles.sales_access)만 쓴다. 담당자 코드(profiles.emp_ids)는 사내 서버의 '담당자 연결' 화면에서 마스터가 연결한다.
-- 현황판·미납·미수: 회사 DB를 보는 사내 서버(회사 미니PC, `OFFICE_URL`)를 새 탭으로 연다. 로그인 토큰을 `?t=` 로 넘김. 사내 와이파이에서만 열린다. 서버 코드는 `Desktop\Realigner_sales\Clinic dashboard`.
+- 현황판·미납·미수: 회사 DB를 보는 사내 서버(회사 미니PC, `OFFICE_URL`)를 새 탭으로 연다. 로그인 토큰을 `?t=` 로 넘김. 사내 와이파이에서만 열린다. 서버 코드는 `Desktop\Realigner_sales\Clinic dashboard`. app.py는 로그인 화면보다 st.navigation(페이지 등록)을 먼저 하고 토큰은 그 뒤에 지움 → /dx 등 주소 유지, 'Page not found' 방지. 첫 화면(/)은 숨은 페이지가 /board로 넘김
 - 알림톡: 미니PC가 30분마다 최근 7일 발송 기록을 `alim_log` 표에 올리고(전용 계정 alim-sync@realigner.co.kr), 앱은 그 표를 읽는다. 서버 규칙(RLS)이 본인 담당 치과 행만 내려준다. 전화번호·문자 내용은 올리지 않는다.
 
 ## 사용자

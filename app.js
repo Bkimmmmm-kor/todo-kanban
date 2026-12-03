@@ -52,6 +52,7 @@ let calSel = null; // 달력에서 고른 날 'YYYY-MM-DD'
 let journalMode = 'list'; // 영업일지 보기: list / revisit(재방리스트) / map(영업지도)
 let regionMap = {}; // 일지 지역 이름 → 지도 시·구 (공용, 직접 고른 것)
 let calEvents = []; // 달력 연차·행사 (영업부 공용, cal_events 표)
+let lastBackupAt = 0; // 마지막 전체 백업 시각 (서버 board 'backup' 줄, 어느 기기에서 했든)
 
 const isMaster = () => MASTER_EMAILS.includes(user?.email?.toLowerCase());
 
@@ -170,6 +171,7 @@ function trackToRow(t) {
     start_date: t.start || null,
     end_date: t.end || null,
     clinics: t.clinics,
+    report: t.report || null, // 종료 보고서 (v39, schema_v14)
     created_at: toIso(t.createdAt),
   };
 }
@@ -184,6 +186,7 @@ function trackFromRow(r) {
     start: r.start_date || '',
     end: r.end_date || '',
     clinics: Array.isArray(r.clinics) ? r.clinics : [],
+    report: r.report && typeof r.report === 'object' ? r.report : null,
     createdAt: toMs(r.created_at),
   };
 }
@@ -249,7 +252,7 @@ function saveCache() {
   if (!user) return;
   try {
     localStorage.setItem(cacheKey(), JSON.stringify({
-      tasks, archive, journals, collabs, tracks, notes, promo, regionMap, calEvents, profileName, priceData: priceTable, approved: accessOk,
+      tasks, archive, journals, collabs, tracks, notes, promo, regionMap, calEvents, lastBackupAt, profileName, priceData: priceTable, approved: accessOk,
       synced: Object.fromEntries(Object.entries(stores).map(([k, s]) => [k, [...s.synced]])),
     }));
   } catch { /* 저장 공간 부족 등: 서버 저장은 계속됨 */ }
@@ -267,6 +270,7 @@ function loadCache() {
     tracks = data.tracks || [];
     regionMap = data.regionMap || {};
     calEvents = data.calEvents || [];
+    lastBackupAt = data.lastBackupAt || 0;
     notes = data.notes || notes;
     promo = data.promo || promo;
     dropDoing();
@@ -377,6 +381,10 @@ async function pull() {
     notes = { notice: '', promo: '' };
     promo = { discounts: {}, until: '' };
     boardRes.data.forEach((r) => {
+      if (r.kind === 'backup') {
+        lastBackupAt = Date.parse(r.data?.at) || 0;
+        return;
+      }
       notes[r.kind] = r.body || '';
       if (r.kind === 'notice') notes.noticeLevel = noteLevel(r.data?.level);
       if (r.kind === 'promo' && r.data) promo = { discounts: r.data.discounts || {}, until: r.data.until || '' };
@@ -393,6 +401,7 @@ async function pull() {
     renderAll();
     setSync('ok');
     purgeArchive();
+    if (!autoWeekly) remindBackup();
   } catch (err) {
     console.error('[sync] pull', err);
     setSync('offline');
@@ -1896,6 +1905,7 @@ function renderTracks() {
     const head = journalHead(t.title || '(이름 없음)', 'flask');
     head.append(tagEl(on ? '진행중' : '종료', on ? 'track-on' : ''));
     head.append(tagEl(trackPeriod(t), t.start && t.end ? '' : 'due-soon', 'calendar'));
+    if (t.report?.at) head.append(tagEl(`보고서 ${mdShort(new Date(t.report.at))}`, 'report-done', 'ok'));
     li.append(head);
     if (t.purpose) li.append(collabLine('목적', t.purpose));
     if (t.plan) li.append(collabLine('진행', t.plan));
@@ -1935,9 +1945,18 @@ function renderTracks() {
     add.className = 'tc-add';
     add.textContent = '＋ 치과 추가';
     li.append(list, add);
+    // 기간이 끝난 트랙: 종료 보고서
+    if (!on) {
+      const rep = document.createElement('button');
+      rep.type = 'button';
+      rep.className = `tc-report${t.report?.at ? ' written' : ''}`;
+      rep.replaceChildren(iconEl('note'), t.report?.at ? '보고서 수정' : '보고서 작성');
+      li.append(rep);
+    }
     return li;
   });
   $('#trackList').replaceChildren(...items);
+  $('#trackPptBtn').hidden = !isMaster();
 }
 
 const trackDialog = $('#trackDialog');
@@ -2193,8 +2212,271 @@ $('#trackList').addEventListener('click', (e) => {
     renderTracks();
     vibrate(15);
   } else if (row) openTcNote(t.id, Number(row.dataset.idx));
+  else if (e.target.closest('.tc-report')) openTrackReport(t.id);
   else if (e.target.closest('.tc-add')) openTrackClinic(t.id);
   else openTrack(t.id);
+});
+
+// ---------- 실험트랙 종료 보고서 ----------
+// 기간이 끝난 트랙에서 담당자가 치과별 내용을 적음 → 마스터가 PPT로 모아 받음 (자동 요약 문장 포함)
+// 유형별 양식: 치과별로 보이는 칸과 요약 문장만 다름. 새 유형이 자주 쓰이면 여기에 하나 더하고 trackReportSummary 에 문장 추가
+const REPORT_SOURCES = ['일반영업', '세미나', '소개', '학회·박람회', '기타'];
+const REPORT_TYPES = {
+  신규전환: {
+    source: true, promo: '프로모션 적용 내용', note: '특이사항',
+    promoPh: '예: 첫 케이스 패키지 할인 적용', notePh: '예: 세미나 참석 후 첫 진단, 원장님 관심 높음',
+  },
+  판매독려: {
+    source: false, promo: '프로모션 적용 내용', note: '치과 반응·특이사항',
+    promoPh: '예: 데스크 홍보물 비치, 상담 동행', notePh: '예: 환자 문의는 있으나 진단 접수는 아직',
+  },
+  기타: {
+    source: false, promo: '진행 내용·결과', note: '특이사항',
+    promoPh: '예: 제품 체험 키트 전달, 사용 교육 진행', notePh: '예: 다음 분기 도입 검토',
+  },
+};
+const reportType = (r) => (REPORT_TYPES[r?.type] ? r.type : '기타');
+const reportTypeLabel = (r) => (reportType(r) === '기타' ? (r?.typeName || '기타') : reportType(r));
+const guessReportType = (t) => (/신규/.test(t.title) ? '신규전환' : /판매|독려/.test(t.title) ? '판매독려' : '기타');
+
+// 요약 문장: { lines: [...], prospects: [진단 0건 치과] } — 작성 창 미리보기와 PPT가 같이 씀
+function trackReportSummary(t, report = t.report, clinics = t.clinics) {
+  const type = reportType(report);
+  const n = clinics.length;
+  const sum = trackSum(clinics);
+  const dxN = clinics.filter((c) => (c.dx || 0) > 0).length;
+  const mnftN = clinics.filter((c) => (c.mnft || 0) > 0).length;
+  const prospects = type === '신규전환' ? clinics.filter((c) => !(c.dx > 0)) : [];
+  if (!n) return { lines: ['트랙에 등록한 치과가 없어요.'], prospects };
+  const lines = [];
+  if (type === '신규전환') {
+    lines.push(`이번 프로모션으로 신규 유입 치과 ${n}곳 중 ${dxN}곳에서 진단 ${sum.dx}건이 접수되었고, ${mnftN}개 치과에서 제작 ${sum.mnft}건이 진행되었다.`);
+    const by = REPORT_SOURCES.map((s) => [s, clinics.filter((c) => c.report?.source === s).length]).filter(([, k]) => k);
+    const none = clinics.filter((c) => !REPORT_SOURCES.includes(c.report?.source)).length;
+    if (by.length) lines.push(`신규 유입 경로: ${by.map(([s, k]) => `${s} ${k}곳`).join(' · ')}${none ? ` (미입력 ${none}곳)` : ''}`);
+    if (prospects.length) lines.push(`진단 0건인 ${prospects.length}곳은 추후 거래 희망 예상 치과로 분류했다.`);
+  } else if (type === '판매독려') {
+    lines.push(`이번 프로모션으로 ${n}개 치과에 홍보를 요청하여 진단 ${sum.dx}건 접수, 제작 ${sum.mnft}건(${mnftN}개 치과)이 진행되었다.`);
+  } else {
+    lines.push(`${reportTypeLabel(report)} 트랙: 치과 ${n}곳에서 진단 ${sum.dx}건 · 제작 ${sum.mnft}건(${mnftN}개 치과)이 진행되었다.`);
+  }
+  return { lines, prospects };
+}
+
+const trackReportDialog = $('#trackReportDialog');
+let reportTrackId = null;
+bindSeg($('#rpType'), () => syncReportForm(), false);
+
+// 작성 창에 적힌 내용 → { report, clinics } (아직 저장 전)
+function readReportForm(t) {
+  const type = segValue($('#rpType')) || '기타';
+  const report = { type, typeName: type === '기타' ? $('#rpTypeName').value.trim() : '', comment: $('#rpComment').value.trim() };
+  const clinics = t.clinics.map((c, i) => {
+    const box = $(`#rpClinics [data-idx="${i}"]`);
+    return {
+      ...c,
+      report: {
+        source: segValue(box.querySelector('.rp-source')),
+        promo: box.querySelector('.rp-promo').value.trim(),
+        note: box.querySelector('.rp-note').value.trim(),
+      },
+    };
+  });
+  return { report, clinics };
+}
+
+function syncReportForm() {
+  const t = tracks.find((x) => x.id === reportTrackId);
+  if (!t) return;
+  const type = segValue($('#rpType')) || '기타';
+  const spec = REPORT_TYPES[type];
+  $('#rpTypeNameField').hidden = type !== '기타';
+  $$('#rpClinics .rp-clinic').forEach((box) => {
+    box.querySelector('.rp-source-field').hidden = !spec.source;
+    box.querySelector('.rp-promo-label').textContent = spec.promo;
+    box.querySelector('.rp-note-label').textContent = spec.note;
+    box.querySelector('.rp-promo').placeholder = spec.promoPh;
+    box.querySelector('.rp-note').placeholder = spec.notePh;
+  });
+  const { report, clinics } = readReportForm(t);
+  const s = trackReportSummary(t, report, clinics);
+  const lines = [...s.lines];
+  if (s.prospects.length) lines.push(`추후 거래 희망 예상: ${s.prospects.map(tcName).join(', ')}`);
+  $('#rpSummary').replaceChildren(...lines.map((l) => Object.assign(document.createElement('p'), { textContent: l })));
+}
+
+function reportClinicEl(c, i) {
+  const rp = c.report || {};
+  const box = document.createElement('div');
+  box.className = 'rp-clinic';
+  box.dataset.idx = i;
+  const head = document.createElement('p');
+  head.className = 'rp-name';
+  const name = document.createElement('b');
+  name.textContent = tcName(c);
+  const cnt = document.createElement('span');
+  cnt.textContent = `진단 ${c.dx || 0} · 제작 ${c.mnft || 0}`;
+  head.append(name, cnt);
+  const srcField = document.createElement('div');
+  srcField.className = 'rp-source-field';
+  const srcLabel = Object.assign(document.createElement('p'), { className: 'field-label', textContent: '유입 경로' });
+  const seg = document.createElement('div');
+  seg.className = 'segmented rp-source';
+  REPORT_SOURCES.forEach((s) => seg.append(Object.assign(document.createElement('button'), { type: 'button', textContent: s, value: s })));
+  seg.querySelectorAll('button').forEach((b) => (b.dataset.value = b.value));
+  setSeg(seg, rp.source || '');
+  bindSeg(seg, () => syncReportForm());
+  srcField.append(srcLabel, seg);
+  const area = (cls, labelCls, value) => {
+    const label = document.createElement('label');
+    const span = Object.assign(document.createElement('span'), { className: labelCls });
+    const ta = Object.assign(document.createElement('textarea'), { className: cls, rows: 2, value: value || '' });
+    label.append(span, ta);
+    return label;
+  };
+  // 특이사항이 비어 있으면 그동안 기록한 특이사항을 미리 채움
+  const notes = rp.note ?? tcNotes(c).map((x) => `${mdSlash(x.date)} ${x.text}`).join('\n');
+  box.append(head, srcField, area('rp-promo', 'rp-promo-label', rp.promo), area('rp-note', 'rp-note-label', notes));
+  return box;
+}
+
+function openTrackReport(id) {
+  const t = tracks.find((x) => x.id === id);
+  if (!t) return;
+  reportTrackId = id;
+  const r = t.report || {};
+  $('#rpTitle').textContent = `${t.title || '(이름 없음)'} 종료 보고서`;
+  $('#rpInfo').textContent = `${trackPeriod(t)} · 치과 ${t.clinics.length}곳`;
+  setSeg($('#rpType'), r.type && REPORT_TYPES[r.type] ? r.type : guessReportType(t));
+  $('#rpTypeName').value = r.typeName || '';
+  $('#rpComment').value = r.comment || '';
+  $('#rpClinics').replaceChildren(...t.clinics.map(reportClinicEl));
+  syncReportForm();
+  trackReportDialog.showModal();
+}
+
+$('#rpTypeName').addEventListener('input', () => syncReportForm());
+$('#rpClinics').addEventListener('input', () => syncReportForm());
+
+$('#trackReportForm').addEventListener('submit', (e) => {
+  const t = tracks.find((x) => x.id === reportTrackId);
+  if (!t) return;
+  const { report, clinics } = readReportForm(t);
+  if (report.type === '기타' && !report.typeName) {
+    e.preventDefault();
+    showToast("'기타'를 골랐으면 유형 이름을 적어 주세요. (예: 제품 체험)");
+    return;
+  }
+  t.report = { ...report, at: Date.now() };
+  t.clinics = clinics;
+  save();
+  renderTracks();
+  vibrate(30);
+  showToast('종료 보고서를 저장했어요. 마스터가 PPT로 모아 받아요.');
+});
+
+// ---------- 마스터: 종료 보고서 PPT (모든 영업사원의 끝난 트랙) ----------
+const trackPptDialog = $('#trackPptDialog');
+let pptTrackRows = [];
+let pptNames = new Map();
+
+$('#trackPptBtn').addEventListener('click', async () => {
+  if (!sb || !isMaster()) return;
+  $('#trackPptList').replaceChildren(Object.assign(document.createElement('li'), { className: 'n-empty', textContent: '불러오는 중…' }));
+  trackPptDialog.showModal();
+  try {
+    const [rows, profiles] = await Promise.all([
+      selectAll(() => sb.from('tracks').select('*').order('created_at').order('id')),
+      fetchAll('profiles', 'id, name, email'),
+    ]);
+    pptNames = new Map(profiles.map((p) => [p.id, p.name || p.email || '']));
+    pptTrackRows = rows.map((r) => ({ t: trackFromRow(r), userId: r.user_id }))
+      .filter(({ t }) => !trackOn(t))
+      .sort((a, b) => (b.t.end || '').localeCompare(a.t.end || ''));
+    $('#trackPptList').replaceChildren(...(pptTrackRows.length ? pptTrackRows.map(({ t, userId }, i) => {
+      const li = document.createElement('li');
+      const label = document.createElement('label');
+      const cb = Object.assign(document.createElement('input'), { type: 'checkbox', checked: !!t.report?.at });
+      cb.dataset.i = i;
+      const text = document.createElement('span');
+      const who = pptNames.get(userId) || '(이름 없음)';
+      text.textContent = `${who} · ${t.title || '(이름 없음)'} (${trackPeriod(t)})`;
+      const st = Object.assign(document.createElement('small'), {
+        className: t.report?.at ? 'ok' : 'warn-text',
+        textContent: t.report?.at ? `보고서 ${mdShort(new Date(t.report.at))} · ${reportTypeLabel(t.report)}` : '보고서 미작성',
+      });
+      text.append(st);
+      label.append(cb, text);
+      li.append(label);
+      return li;
+    }) : [Object.assign(document.createElement('li'), { className: 'n-empty', textContent: '기간이 끝난 실험트랙이 없어요.' })]));
+  } catch (err) {
+    console.error('[track ppt]', err);
+    $('#trackPptList').replaceChildren(Object.assign(document.createElement('li'), { className: 'n-empty', textContent: `불러오지 못했어요: ${err.message}` }));
+  }
+});
+
+function pptTrackReport(pptx, who, t) {
+  const r = t.report || {};
+  const type = reportType(r);
+  const spec = REPORT_TYPES[type];
+  const page = pptPage(pptx, `■ 실험트랙 종료 보고 – ${who}`);
+  page.heading(`${t.title || '(이름 없음)'} (${trackPeriod(t)})`);
+  page.item(`유형: ${reportTypeLabel(r)}${r.at ? '' : ' (담당자 보고서 미작성)'}`, r.at ? PPT.text : PPT.danger);
+  page.item(`목적: ${t.purpose || '-'}`);
+  page.item(`진행 방법: ${t.plan || '-'}`);
+  const s = trackReportSummary(t);
+  page.heading('요약');
+  s.lines.forEach((l) => page.item(l));
+  if (t.clinics.length) {
+    page.heading('치과별 결과');
+    const sum = trackSum(t.clinics);
+    const rows = t.clinics.map((c) => ({
+      cells: [clip(tcName(c), 22), spec.source ? (c.report?.source || '-') : (c.kind || '-'), c.dx || 0, c.mnft || 0],
+    }));
+    rows.push({ cells: [`합계 (${t.clinics.length}곳)`, '', sum.dx, sum.mnft], bold: true });
+    page.table(['치과', spec.source ? '유입 경로' : '유형', '진단', '제작'], rows, [3.37, 1.6, 1.05, 1.05], ['left', 'center', 'center', 'center']);
+    const detail = t.clinics.filter((c) => c.report?.promo || c.report?.note);
+    if (detail.length) {
+      page.sub(`치과별 ${spec.promo} · ${spec.note}`);
+      detail.forEach((c) => {
+        const parts = [c.report.promo && `${spec.promo}: ${c.report.promo}`, c.report.note && `${spec.note}: ${c.report.note}`].filter(Boolean);
+        page.item(`${clip(tcName(c), 22)} — ${parts.join(' / ').replace(/\s*\n\s*/g, ' ')}`);
+      });
+    }
+  }
+  if (s.prospects.length) {
+    page.heading(`추후 거래 희망 예상 치과 (${s.prospects.length}곳)`);
+    s.prospects.forEach((c) => page.item(`${clip(tcName(c), 22)}${c.report?.note ? ` — ${clip(c.report.note.replace(/\s*\n\s*/g, ' '), 120)}` : ''}`));
+  }
+  page.heading('담당자 총평');
+  page.item(r.comment || '-', r.comment ? PPT.text : PPT.muted);
+}
+
+$('#trackPptForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const picked = [...$$('#trackPptList input:checked')].map((cb) => pptTrackRows[Number(cb.dataset.i)]).filter(Boolean);
+  if (!picked.length) return showToast('PPT에 넣을 트랙을 골라 주세요.');
+  const btn = e.submitter || $('#trackPptForm .primary');
+  btn.disabled = true;
+  btn.textContent = '만드는 중…';
+  try {
+    const PptxGenJS = await loadPptx();
+    const pptx = new PptxGenJS();
+    pptx.defineLayout({ name: 'A4_PORTRAIT', width: 8.27, height: 11.69 });
+    pptx.layout = 'A4_PORTRAIT';
+    pptx.theme = { headFontFace: PPT.font, bodyFontFace: PPT.font };
+    picked.forEach(({ t, userId }) => pptTrackReport(pptx, pptNames.get(userId) || '(이름 없음)', t));
+    await pptx.writeFile({ fileName: `실험트랙_종료보고서_${ymd(new Date())}.pptx` });
+    trackPptDialog.close();
+    showToast(`종료 보고서 PPT를 만들었어요. (트랙 ${picked.length}개, ${pptx.slides.length}장)`);
+  } catch (err) {
+    console.error('[track ppt]', err);
+    showToast(`PPT를 만들지 못했어요: ${err.message}`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'PPT 만들기';
+  }
 });
 
 // ================= 월별 매출 목표 달성현황 (마스터) =================
@@ -2644,8 +2926,7 @@ async function checkAccess() {
     saveCache();
     if (isMaster()) {
       refreshApprovals();
-      remindBackup();
-      runAutoWeekly();
+      runAutoWeekly(); // 백업 알림은 서버 기록을 받은 뒤(pull 끝)에 확인
     }
   } catch (err) {
     console.error('[access]', err);
@@ -3383,7 +3664,10 @@ async function runAutoWeekly() {
   sun.setDate(sun.getDate() - sun.getDay());
   const monday = ymd(mondayOf(sun));
   const fails = [];
-  for (const [label, build] of [['PPT', buildWeeklyPpt], ['엑셀', buildWeeklyReport]]) {
+  // 마스터면 전체 데이터 백업도 (미니PC 스크립트가 Clinic dashboard\할일보드백업 으로 옮김)
+  const jobs = [['PPT', buildWeeklyPpt], ['엑셀', buildWeeklyReport]];
+  if (isMaster()) jobs.push(['백업', buildFullBackup]);
+  for (const [label, build] of jobs) {
     try {
       await build(monday);
     } catch (err) {
@@ -3530,22 +3814,29 @@ async function buildFullBackup() {
   try {
     localStorage.setItem(BACKUP_KEY, String(Date.now()));
   } catch { /* 무시 */ }
+  // 서버에도 기록 → 폰·PC 어디서든 '30일 경과' 알림이 같이 꺼짐
+  lastBackupAt = now.getTime();
+  saveCache();
+  const { error } = await sb.from('board').upsert({ kind: 'backup', body: '', data: { at: now.toISOString(), by: profileName || user.email } });
+  if (error) console.error('[backup] 서버 기록', error);
   return { profiles: profileSheet.length, tasks: taskSheet.length, journals: journalSheet.length, collabs: collabSheet.length };
 }
 
-function backupOverdue() {
-  let last = 0;
+// 서버 기록과 이 기기 기록 중 늦은 것
+function lastBackupTime() {
+  let local = 0;
   try {
-    last = Number(localStorage.getItem(BACKUP_KEY)) || 0;
+    local = Number(localStorage.getItem(BACKUP_KEY)) || 0;
   } catch { /* 무시 */ }
-  return Date.now() - last > BACKUP_REMIND_DAYS * DAY_MS;
+  return Math.max(local, lastBackupAt || 0);
+}
+
+function backupOverdue() {
+  return Date.now() - lastBackupTime() > BACKUP_REMIND_DAYS * DAY_MS;
 }
 
 function renderBackupHint() {
-  let last = 0;
-  try {
-    last = Number(localStorage.getItem(BACKUP_KEY)) || 0;
-  } catch { /* 무시 */ }
+  const last = lastBackupTime();
   const label = $('#backupLabel');
   if (!last) label.textContent = '(아직 안 함)';
   else label.textContent = `(마지막 ${new Date(last).getMonth() + 1}/${new Date(last).getDate()})`;
@@ -3659,6 +3950,7 @@ function setUser(u) {
   tracks = [];
   regionMap = {};
   calEvents = [];
+  lastBackupAt = 0;
   notes = { notice: '', promo: '' };
   promo = { discounts: {}, until: '' };
   profileName = '';

@@ -9,7 +9,7 @@
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=38">
+  <link rel="stylesheet" href="style.css?v=39">
 </head>
 <body data-view="todo">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -224,7 +224,8 @@
   <!-- ========== 실험트랙 ========== -->
   <section class="view" data-view="track" hidden>
     <main class="scroll">
-      <p class="hint track-hint">특정 치과의 매출을 올리기 위한 지원 실험이에요. 한 사람당 1~2개가 보통이고, 더 만들 수도 있어요.</p>
+      <p class="hint track-hint">특정 치과의 매출을 올리기 위한 지원 실험이에요. 한 사람당 1~2개가 보통이고, 더 만들 수도 있어요. 기간이 끝나면 카드 아래 '보고서 작성'으로 결과를 정리해 주세요.</p>
+      <button id="trackPptBtn" class="secondary-btn track-ppt-btn" type="button" hidden><svg class="i" aria-hidden="true"><use href="#i-slides"/></svg>종료 보고서 PPT (마스터)</button>
       <ul id="trackList" class="journal-list"></ul>
       <p class="empty journal-empty">아직 실험트랙이 없어요.<br>아래 버튼으로 첫 트랙을 만들어 보세요.</p>
     </main>
@@ -622,6 +623,44 @@
     </form>
   </dialog>
 
+  <!-- 실험트랙 종료 보고서 작성 (담당자) -->
+  <dialog id="trackReportDialog" class="sheet tall">
+    <form id="trackReportForm" method="dialog" class="edit-form" autocomplete="off">
+      <p id="rpTitle" class="sheet-title" tabindex="-1" autofocus>종료 보고서</p>
+      <p id="rpInfo" class="sheet-desc"></p>
+      <p class="field-label">유형</p>
+      <div class="segmented" id="rpType">
+        <button type="button" data-value="신규전환">신규전환</button>
+        <button type="button" data-value="판매독려">판매독려</button>
+        <button type="button" data-value="기타">기타</button>
+      </div>
+      <label id="rpTypeNameField" hidden>유형 이름<input id="rpTypeName" type="text" maxlength="30" placeholder="예: 제품 체험, 교육 지원"></label>
+      <div class="rp-summary-box">
+        <p class="field-label">자동 요약 (진단·제작 숫자는 카드의 −/＋ 기준)</p>
+        <div id="rpSummary" class="rp-summary"></div>
+      </div>
+      <div id="rpClinics"></div>
+      <label>총평 (담당자 의견)<textarea id="rpComment" rows="3" placeholder="예: 세미나 유입 치과의 전환이 빨랐음. 다음 분기 세미나 확대 제안"></textarea></label>
+      <div class="edit-actions">
+        <button type="button" data-action="close" class="muted">취소</button>
+        <button type="submit" class="primary">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 실험트랙 종료 보고서 PPT (마스터) -->
+  <dialog id="trackPptDialog" class="sheet tall">
+    <form id="trackPptForm" method="dialog" class="edit-form" autocomplete="off">
+      <p class="sheet-title">종료 보고서 PPT</p>
+      <p class="sheet-desc">기간이 끝난 모든 영업사원의 실험트랙이에요. 고른 트랙을 한 파일로 만들어요 (트랙마다 자동 요약 + 치과별 표).</p>
+      <ul id="trackPptList" class="tp-list"></ul>
+      <div class="edit-actions">
+        <button type="button" data-action="close" class="muted">취소</button>
+        <button type="submit" class="primary">PPT 만들기</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- 월별 매출 목표 수정 (마스터) -->
   <dialog id="targetDialog" class="sheet tall">
     <form id="targetForm" method="dialog" class="edit-form" autocomplete="off">
@@ -684,7 +723,7 @@
     <input id="importFile" type="file" accept="application/json,.json" hidden>
     <button id="logoutBtn"><svg class="i" aria-hidden="true"><use href="#i-logout"/></svg>로그아웃</button>
     <button data-action="close" class="muted">닫기</button>
-    <p class="sheet-desc">앱 버전 38</p>
+    <p class="sheet-desc">앱 버전 39</p>
   </dialog>
 
   <!-- 주간 엑셀 (마스터) -->
@@ -725,7 +764,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
-  <script src="calc.js?v=38"></script>
-  <script src="app.js?v=38"></script>
+  <script src="calc.js?v=39"></script>
+  <script src="app.js?v=39"></script>
 </body>
 </html>
