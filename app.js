@@ -85,11 +85,14 @@ function taskToRow(t) {
     moved_at: toIso(t.movedAt || t.createdAt),
     done_at: toIso(t.doneAt),
     archived_at: toIso(t.archivedAt),
+    // 달력에서 끌어서 순서를 바꾼 할 일만 (나머지는 예전과 같은 줄 → 다시 올리지 않음)
+    ...(t.calOrder != null && { cal_order: t.calOrder }),
   };
 }
 
 function taskFromRow(r) {
   const t = { id: r.id, text: r.text, col: r.col, createdAt: toMs(r.created_at), movedAt: toMs(r.moved_at), doneAt: toMs(r.done_at) };
+  if (r.cal_order != null) t.calOrder = Number(r.cal_order);
   if (r.clinic) t.clinic = r.clinic;
   if (r.due) t.due = r.due;
   if (r.is_new) t.isNew = true;
@@ -574,6 +577,8 @@ $('#editForm').addEventListener('submit', () => {
   const due = $('#editDue').value;
   if (!task || !text || !due) return;
   task.text = text;
+  // 끌어서 순서를 바꿨던 할 일을 다른 날로 옮기면 그날에서는 적은 순서 자리로
+  if (task.due !== due && task.calOrder != null) task.calOrder = task.createdAt;
   task.due = due;
   const clinic = $('#editClinic').value.trim();
   if (clinic) task.clinic = clinic; else delete task.clinic;
@@ -640,7 +645,7 @@ function setTodoMode(mode) {
   $('.view[data-view="todo"]').classList.toggle('cal-mode', cal);
   $('#calendar').hidden = !cal;
   $('#todoHint').textContent = cal
-    ? '날짜를 고르고 아래에 적기 · 할 일 탭: 완료/되돌리기 · 길게 누르기: 수정/삭제'
+    ? '날짜를 고르고 아래에 적기 · 할 일 탭: 완료/되돌리기 · 길게 누르기: 수정/삭제 · 오른쪽 점 6개를 끌면 순서 바꾸기'
     : '탭: 완료로 · 길게 누르기: 수정/삭제';
   setDue(cal ? calSel : ymd(new Date()));
   renderCalendar();
@@ -660,8 +665,8 @@ function selectDay(day) {
 function renderCalendar() {
   if (todoMode !== 'cal') return;
   const byDay = new Map();
-  // 적은 순서대로 아래로 이어짐. 완료(아카이브 포함)는 가로줄
-  for (const t of [...tasks, ...archive].sort((a, b) => a.createdAt - b.createdAt)) {
+  // 적은 순서대로 아래로 이어짐(끌어서 바꾼 순서가 있으면 그 순서). 완료(아카이브 포함)는 가로줄
+  for (const t of [...tasks, ...archive].sort((a, b) => calKey(a) - calKey(b))) {
     const day = taskDay(t);
     if (!byDay.has(day)) byDay.set(day, []);
     byDay.get(day).push(t);
@@ -689,7 +694,7 @@ function renderCalendar() {
     num.textContent = d.getDate();
     cell.append(num);
     // 행사(공지) → 연차 → 할 일 순서
-    for (const ev of eventsOn(day)) {
+    for (const ev of shownEventsOn(day)) {
       const item = document.createElement('span');
       item.className = `cal-item ev-${ev.kind}`;
       item.textContent = evLabel(ev);
@@ -706,10 +711,105 @@ function renderCalendar() {
   $('#calGrid').replaceChildren(...cells);
   const list = byDay.get(calSel) || [];
   $('#calDayTitle').textContent = `${dayLabel(calSel)} · ${list.length}개`;
-  $('#calEvents').replaceChildren(...eventsOn(calSel).map(evRowEl));
+  $('#calEvents').replaceChildren(...shownEventsOn(calSel).map(evRowEl));
   $('#calEventBtn').hidden = !isMaster();
-  $('#calList').replaceChildren(...list.map(cardEl));
+  $$('#calShow button').forEach((b) => {
+    const on = calShow[b.dataset.kind];
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on);
+  });
+  $('#calList').replaceChildren(...list.map((t) => {
+    const li = cardEl(t);
+    li.classList.add('has-grip');
+    const grip = document.createElement('span');
+    grip.className = 'drag-grip';
+    grip.setAttribute('aria-label', '끌어서 순서 바꾸기');
+    grip.append(iconEl('grip'));
+    li.append(grip);
+    return li;
+  }));
 }
+
+// 달력 그날 목록 순서: 끌어서 바꾼 값이 있으면 그 값, 없으면 적은 시각
+const calKey = (t) => t.calOrder ?? t.createdAt;
+
+// ---------- 달력: 손잡이를 끌어서 그날 할 일 순서 바꾸기 ----------
+// 카드 탭(완료)·길게 누르기(메뉴)·스크롤과 안 부딪히게 손잡이에서만 시작
+let calDrag = null;
+
+$('#calList').addEventListener('pointerdown', (e) => {
+  const grip = e.target.closest('.drag-grip');
+  if (!grip || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  const card = grip.closest('.card');
+  e.preventDefault();
+  // 카드는 끄는 동안 자리를 옮기므로(문서에서 잠깐 빠짐) 목록 자체가 손가락을 붙잡음
+  $('#calList').setPointerCapture(e.pointerId);
+  calDrag = { card, id: card.dataset.id, before: [...$('#calList').children].map((c) => c.dataset.id) };
+  card.classList.add('dragging');
+  vibrate(15);
+});
+
+$('#calList').addEventListener('pointermove', (e) => {
+  if (!calDrag) return;
+  const { card } = calDrag;
+  const list = $('#calList');
+  // 손가락이 다른 카드의 가운데를 넘으면 그 앞/뒤로 자리 바꿈
+  const others = [...list.children].filter((c) => c !== card);
+  const next = others.find((c) => {
+    const r = c.getBoundingClientRect();
+    return e.clientY < r.top + r.height / 2;
+  });
+  if (next ? card.nextElementSibling !== next : list.lastElementChild !== card) {
+    list.insertBefore(card, next || null);
+    vibrate(8);
+  }
+});
+
+function endCalDrag() {
+  if (!calDrag) return;
+  const { card, id, before } = calDrag;
+  calDrag = null;
+  card.classList.remove('dragging');
+  const order = [...$('#calList').children].map((c) => c.dataset.id);
+  if (order.join() === before.join()) return;
+  const all = [...tasks, ...archive];
+  const items = order.map((x) => all.find((t) => t.id === x)).filter(Boolean);
+  const i = items.findIndex((t) => t.id === id);
+  const prev = items[i - 1];
+  const next = items[i + 1];
+  const lo = prev && calKey(prev);
+  const hi = next && calKey(next);
+  let key;
+  if (prev && next) key = (lo + hi) / 2;
+  else if (prev) key = lo + 1000;
+  else if (next) key = hi - 1000;
+  if (key != null && (!prev || key > lo) && (!next || key < hi)) items[i].calOrder = key;
+  else items.forEach((t, n) => (t.calOrder = calKey(items[0]) + n * 1000)); // 같은 값이 겹치면 그날 전체 다시 번호
+  save();
+  renderCalendar();
+}
+['pointerup', 'pointercancel'].forEach((type) => $('#calList').addEventListener(type, endCalDrag));
+
+// ---------- 달력: 연차·행사 켜기/끄기 (이 기기에 기억) ----------
+let calShow = { leave: true, event: true };
+try {
+  calShow = { ...calShow, ...JSON.parse(localStorage.getItem('cal-show') || '{}') };
+} catch { /* 무시 */ }
+
+function setCalShow(kind, on) {
+  calShow[kind] = on;
+  try {
+    localStorage.setItem('cal-show', JSON.stringify(calShow));
+  } catch { /* 무시 */ }
+  renderCalendar();
+}
+
+$('#calShow').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-kind]');
+  if (b) setCalShow(b.dataset.kind, !calShow[b.dataset.kind]);
+});
+
+const shownEventsOn = (day) => eventsOn(day).filter((ev) => calShow[ev.kind]);
 
 // ---------- 달력 연차 · 행사 (영업부 공용) ----------
 // 연차: 누구나 자기 것을 적음 → 모두의 달력에 '이름M 연차' (빨강)
@@ -848,6 +948,7 @@ $('#evForm').addEventListener('submit', async (e) => {
     }
     evDialog.close();
     const ev = evFromRow(data[0]);
+    if (!calShow[ev.kind]) setCalShow(ev.kind, true); // 꺼 둔 종류를 적었으면 다시 켬
     upsertEv(ev);
     vibrate(30);
     showToast(leave ? `${ev.title || '연차'}를 올렸어요. 모두의 달력에 '${evLabel(ev)}'로 보여요.` : '행사를 올렸어요. 모두의 달력에 보여요.');
@@ -1008,7 +1109,7 @@ const board = $('.view[data-view="todo"]'); // 칸반 + 달력의 그날 목록
 
 board.addEventListener('pointerdown', (e) => {
   const card = e.target.closest('.card');
-  if (!card) return;
+  if (!card || e.target.closest('.drag-grip')) return; // 손잡이는 순서 바꾸기 전용
   longPressed = false;
   pressStart = { x: e.clientX, y: e.clientY };
   pressTimer = setTimeout(() => {
@@ -1032,7 +1133,7 @@ function cancelPress() {
 
 board.addEventListener('click', (e) => {
   const card = e.target.closest('.card');
-  if (!card || longPressed) return;
+  if (!card || longPressed || e.target.closest('.drag-grip')) return;
   const task = tasks.find((t) => t.id === card.dataset.id);
   if (!task) return; // 아카이브된 카드(달력)는 그대로
   if (card.closest('#calList')) moveTask(task.id, task.col === 'done' ? 'todo' : 'done');

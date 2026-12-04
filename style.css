@@ -912,3 +912,23 @@ button > .i:first-child:not(:last-child) { margin-right: 6px; }
 .tp-list small { display: block; margin-top: 2px; font-size: .78rem; }
 .tp-list small.ok { color: var(--accent); }
 .tp-list .n-empty { padding: 16px 0; text-align: center; color: var(--muted); }
+
+/* ================= v40: 달력 순서 끌기 · 연차/행사 켜기·끄기 ================= */
+.cal-show { display: flex; justify-content: flex-end; gap: 6px; margin: 0 0 6px; }
+.cal-show button {
+  height: 28px; padding: 0 10px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--muted); font: inherit; font-size: .8rem; font-weight: 500;
+}
+.cal-show .dot { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; box-sizing: border-box; }
+.cal-show button.on { color: var(--text); font-weight: 600; }
+.cal-show button.on[data-kind="leave"] .dot { background: var(--danger); border-color: var(--danger); }
+.cal-show button.on[data-kind="event"] .dot { background: var(--accent-fill); border-color: var(--strong-bg); }
+.cal-show button:not(.on) { text-decoration: line-through; }
+#calList .card.has-grip { position: relative; padding-right: 48px; }
+.drag-grip {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 44px; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; text-decoration: none;
+}
+.drag-grip .i { width: 20px; height: 20px; margin: 0; }
+#calList .card.dragging { z-index: 2; box-shadow: 0 8px 24px rgba(23, 32, 29, .18); border-color: var(--accent-fill); transform: scale(1.02); }
+#calList .card.dragging .drag-grip { color: var(--accent); cursor: grabbing; }
