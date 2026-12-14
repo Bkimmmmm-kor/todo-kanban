@@ -3488,10 +3488,11 @@ function pptPage(pptx, title) {
     y = 1.15;
   };
   // 10.5pt 한글은 1인치에 약 6.6자 (영문·숫자·공백은 반 칸)로 어림해 줄 수를 셈
-  const lineCount = (text, w) => {
-    const units = [...text].reduce((n, ch) => n + (ch.charCodeAt(0) < 0x1100 ? 0.55 : 1), 0);
-    return Math.max(1, Math.ceil(units / (w * 6.6)));
-  };
+  // 일지에 적은 줄바꿈은 줄마다 따로 셈 (안 그러면 글상자가 작게 잡혀 아래 글과 겹침)
+  const lineCount = (text, w) => text.split(/\r?\n/).reduce((sum, line) => {
+    const units = [...line].reduce((n, ch) => n + (ch.charCodeAt(0) < 0x1100 ? 0.55 : 1), 0);
+    return sum + Math.max(1, Math.ceil(units / (w * 6.6)));
+  }, 0);
   newSlide(false);
   return {
     heading(text) {
@@ -3547,11 +3548,12 @@ function pptSales(pptx, d) {
   const page = pptPage(pptx, `■ ${d.y}년 월별 매출 목표 달성 현황`);
   page.item(`집계 기준: 전월 26일~당월 25일 · ${ymd(new Date())} 기준 (마감된 달은 마감 금액, ${d.cur}월은 오늘까지 청구 금액)`, PPT.muted);
   const labels = d.months.map((x) => `${x.m}월`);
-  page.block(3.4, (slide, x, y, w) => slide.addChart(pptx.ChartType.bar, [
+  // 그래프 높이 3.0: 12월에 월별 실적 표(12달 + 누적)까지 한 장에 들어가게
+  page.block(3.0, (slide, x, y, w) => slide.addChart(pptx.ChartType.bar, [
     { name: '목표(백만원)', labels, values: d.months.map((m) => m.target || 0) },
     { name: '실적(백만원)', labels, values: d.months.map((m) => (m.amt === null ? 0 : Number(mil(m.amt)))) },
   ], {
-    x, y, w, h: 3.4, barDir: 'col', barGrouping: 'clustered', chartColors: ['D1D5DB', PPT.accent],
+    x, y, w, h: 3.0, barDir: 'col', barGrouping: 'clustered', chartColors: ['D1D5DB', PPT.accent],
     showLegend: true, legendPos: 't', legendFontSize: 9, legendFontFace: PPT.font,
     catAxisLabelFontSize: 9, catAxisLabelFontFace: PPT.font, valAxisLabelFontSize: 8, valAxisMinVal: 0,
     valGridLine: { color: 'E5E7EB', size: 0.5 },

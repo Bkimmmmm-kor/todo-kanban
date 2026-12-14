@@ -1,6 +1,7 @@
 ﻿# 주간보고 PPT + 주간 엑셀 + 할일보드 전체 백업 자동 저장 (작업 스케줄러 'Realigner Weekly Report'가 일요일 23:59에 실행)
 # 전용 크롬 프로필(마스터 로그인)로 앱을 #auto-weekly 로 열면 앱이 세 파일을 내려받음
 # 백업 파일은 받은 뒤 Clinic dashboard\할일보드백업 으로 옮김
+# 주간보고 PPT·엑셀은 보고일(주 시작 + 7일) 이름으로 바꿈 — 정리본 extract.py가 이 이름을 읽음
 $ErrorActionPreference = 'Stop'
 $Url = 'https://bkimmmmm-kor.github.io/todo-kanban/#auto-weekly'
 $ProfileDir = Join-Path $env:LOCALAPPDATA 'RealignerWeekly'
@@ -28,6 +29,16 @@ function Get-NewFiles($start) {
     backup = @($all | Where-Object { $_.Name -like '할일보드_전체백업_*.xlsx' })
     all    = $all
   }
+}
+
+# 앱은 보고하는 주의 월요일로 이름을 지음 → 보고일(그다음 월요일 = 보통 받은 날)로 바꿈
+# 주간보고_2026-12-07.pptx → 주간보고_2026-12-14.pptx, 주간보고_2026-12-07_2026-12-12.xlsx → 주간보고_2026-12-14.xlsx
+function Rename-ToReportDate($file) {
+  if ($file.Name -notmatch '^주간보고_(\d{4}-\d{2}-\d{2})') { return $file }
+  $day = [datetime]::ParseExact($Matches[1], 'yyyy-MM-dd', $null).AddDays(7).ToString('yyyy-MM-dd')
+  $dest = Join-Path $OutDir "주간보고_$day$($file.Extension)"
+  Move-Item -LiteralPath $file.FullName -Destination $dest -Force
+  Get-Item -LiteralPath $dest
 }
 
 try {
@@ -60,6 +71,8 @@ try {
       $moved += $b.Name
     }
   }
+  $f.ppt = @($f.ppt | ForEach-Object { Rename-ToReportDate $_ })
+  $f.excel = @($f.excel | ForEach-Object { Rename-ToReportDate $_ })
   $names = @($f.ppt + $f.excel | ForEach-Object Name) + @($moved | ForEach-Object { "$_(→할일보드백업)" })
   if ($f.ppt.Count -and $f.excel.Count -and $f.backup.Count) {
     Write-Log "성공: $($names -join ', ')"
